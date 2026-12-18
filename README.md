@@ -1,10 +1,118 @@
 # VideoPipeline
 
-A Claude plugin with one skill, `VideoPipeline`: a 9-stage Thai news video pipeline
-(brief, news, script, storyboard, reading, voice, map, scene, sub, mix, QA) with a gate at each stage.
+A Claude plugin that makes a Thai news or marketing video the same way every time: **facts, script, storyboard, voice, scenes, subtitles, mix, QA, publish**. Each stage has a pass/fail gate, and Claude never moves on until the gate passes.
 
-- Skill file: `skills/VideoPipeline/SKILL.md` (short core: stages 0-10, gates, scene-detail minimums, token rules)
-- Detail files, read only when a stage needs them: `skills/VideoPipeline/references/scene-rules.md` (storyboard and scene detail) and `references/voice.md` (TTS and phrasing) and `references/build-method.md` (how to choose a scene engine from four candidate repos), `references/formats.md` (file formats)
-- Scripted gates: `python skills/VideoPipeline/scripts/gate.py work/<slug>` checks stages 1-8 and prints one PASS/FAIL line per stage. Needs Python 3.9+ and ffmpeg. `gate.py flat <image>` finds empty areas, `gate.py sheet <video> <dir>` makes contact sheets (`flat` needs Pillow and numpy).
-- Voice notes cover Google TTS, ElevenLabs, Niwat and VoxCPM2 (local, Apache-2.0), including the fix for a swallowed first word.
+```
+Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scene → Sub → Mix → QA → Publish
+  0       1        2         2b          3         4      5      6       7     8     9      10
+```
+
+## What it helps with
+
+| Problem on a video project | How the pipeline handles it |
+|---|---|
+| A wrong number or name reaches the final video | Every fact has an id, a source URL and a date. Every script line cites its fact ids. A line with no fact id cannot pass. |
+| The error is found at the end and everything must be redone | Gates catch problems at the stage that causes them. A loop-back rule names the earliest bad stage, so you redo only what follows it. |
+| Thai text-to-speech reads numbers, years or English words wrongly | A separate "reading" stage turns digits, years (พ.ศ.), percentages, acronyms and names into Thai spoken form before any voice is made. |
+| The voice sounds choppy, changes between lines, or swallows the first word | Rules for phrase splitting and pauses, one voice for the whole video, and a check that every clip starts with the right word. |
+| Scenes look empty or generic | Each scene must list its detail items one by one, in four depth layers, with minimum counts (26 items per scene, 40 for wide shots). Every scene has a named hero drawn in detail. |
+| Pictures, subtitles and voice drift out of sync | Scene length must match voice length within 0.3 seconds, and all scenes share one size, frame rate and encoder so they join without re-encoding. |
+| Legal, brand or licence problems found after publishing | The brief records the goal, KPI, approver and data class. There are two approval checkpoints, and a licence log for every image, music track and voice. |
+| Checking takes too many tokens and too much time | A script runs the measurable checks and prints one PASS or FAIL line per stage. Detailed rules load only when a stage needs them. |
+
+## How the pipeline works, stage by stage
+
+Claude works in a folder `work/<slug>/` with one sub-folder per stage and a `manifest.json` that records each stage's status and approvals.
+
+| # | Stage | What happens | What you get | Passes when |
+|---|-------|--------------|--------------|-------------|
+| 0 | **Brief** | Decide what the video is for. | `00_brief/brief.md` | Goal and one KPI, audience, call to action, runtime, aspect ratio, language, tone, voice provider, build method, licence plan, approver and data class are written down. |
+| 1 | **Facts** | Collect what is true and where it came from. | `01_news/facts.md` | Each fact has an id, source URL and date. Key facts have two or more sources. |
+| 2 | **Script** | Write numbered lines that fit the runtime. | `02_script/script.md` | Every line cites fact ids. Approval A (brand or legal) is done if the brief names an approver. |
+| 2b | **Storyboard** | Plan each scene: camera, hero, on-screen text, and every detail item in four layers (far, mid, near, foreground and effects). | `02_script/storyboard.json` | Every script line is in exactly one scene. Every scene meets the detail minimums. |
+| 3 | **Reading** | Rewrite the script as Thai spoken form for the voice. | `03_reading/reading.md` | No digits, Latin letters or abbreviations are left. Brand and product names follow the pronunciation list. |
+| 4 | **Voice** | Make one clip per line with the chosen TTS. | `04_voice/line_NN.wav`, `durations.json` | One voice throughout, no clipping, no silence over 1.5 s, no click at the joins, and a one-line test approved first. |
+| 5 | **Map** | Draw maps for places named in the script. | `05_map/*.png` | Only named places appear, and Thai labels match the script spelling. |
+| 6 | **Scene** | Draw and render each scene with the engine chosen in the brief. | `06_scene/scene_NN.mp4` | Scene length matches voice length. Every detail item is drawn. Heroes and items are checked up close. Approval B (rough cut) is done before the full render. |
+| 7 | **Sub** | Make subtitles from the script text. | `07_sub/subs.srt` | At most 2 lines per cue, no overlap, timing matches the voice. |
+| 8 | **Mix** | Combine voice, ducked music and sound effects. | `08_mix/final.mp4` | About -14 LUFS, true peak under -1 dB, no clipping. |
+| 9 | **QA** | Review the finished video. | `09_qa/qa_report.md` | Zero open fails. Each fail names the stage to loop back to. |
+| 10 | **Publish** | Prepare the release. | `10_publish/publish.md` | Title, description, thumbnail, subtitles, tracking links, AI-voice disclosure and licence log are complete. |
+
+### Rules that run through every stage
+
+- **Gate first.** A stage that fails its gate is fixed inside that stage. It never moves on.
+- **Loop-back.** A late problem is traced to the earliest stage that caused it, and work restarts there. The final mp4 is never patched to hide an upstream error. For example, a wrong pronunciation goes back to stage 3, a wrong fact goes back to stage 1.
+- **Scene detail is never traded away.** Scene detail minimums apply to every scene on every run, including when saving tokens.
+- **Recheck mode.** Point the pipeline at an existing video and it reruns every gate from stage 1 and reports the earliest failing stage.
+
+## Scripted gates
+
+`scripts/gate.py` checks what a script can measure, so Claude does not need to read files or logs.
+
+```powershell
+python skills/VideoPipeline/scripts/gate.py work/my-video              # all stages with files
+python skills/VideoPipeline/scripts/gate.py work/my-video voice sub     # chosen stages
+python skills/VideoPipeline/scripts/gate.py flat scene_03.png           # empty area of 1/8 frame or more
+python skills/VideoPipeline/scripts/gate.py sheet final.mp4 sheets      # contact sheets, 9 frames each
+```
+
+Output is one line per check:
+
+```
+PASS facts: 12 facts (2+ sources for key facts: check by hand)
+FAIL board: scene 2 (normal) near 3<8, total 21<26
+GATE: 7 pass, 1 fail
+```
+
+It checks fact ids and URLs, script citations, scene-detail counts and line coverage, digits and Latin letters in the reading text, voice clipping, silence and duration, scene length against voice, subtitle length and overlap, and loudness. It cannot judge name pronunciation, joins between clips, Thai word breaks, tone or picture quality, so those stay manual. It needs Python 3.9+ and ffmpeg; `flat` also needs Pillow and numpy. File formats are in [`references/formats.md`](skills/VideoPipeline/references/formats.md).
+
+## Choosing how to build the scenes
+
+The brief records a build method. Before choosing, Claude opens each candidate repo, reads its README and style gallery, shows you two or three matching styles with preview links, and you pick. The four candidates:
+
+| Engine | Best for |
+|---|---|
+| [bang-motion](https://github.com/bangtutorial/bang-motion) | Brand promos, product demos, openers, kinetic text |
+| [weilanx-claude-videos](https://github.com/Azure12355/weilanx-claude-videos) | Dense hand-drawn explainers timed to subtitles |
+| [explainer-video](https://github.com/doorlessai/explainer-video) | The widest menu of recognisable YouTube styles |
+| [claude-shorts-skills](https://github.com/fahniazz/claude-shorts-skills) | Vertical 9:16 character story shorts |
+
+Whichever engine is chosen, the pipeline rules still apply: one mp4 per scene in a shared format, scene length equal to voice length, and the full scene-detail minimums. Details are in [`references/build-method.md`](skills/VideoPipeline/references/build-method.md).
+
+## Voice options
+
+ElevenLabs, Google TTS (Chirp or Gemini), Niwat, and VoxCPM2 (local, Apache-2.0). Voices that do not handle long text well (Niwat and other local models) get hand-split phrases with set pauses. VoxCPM2 clones one voice for all lines and transcribes every clip to catch a swallowed first word. Check each voice's licence before publishing commercially, and say in the description that the narration is AI-made. See [`references/voice.md`](skills/VideoPipeline/references/voice.md).
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add boomdmc/VideoPipeline
+/plugin install VideoPipeline@videopipeline
+```
+
+Then ask Claude to run the VideoPipeline skill on a topic, or to recheck an existing video folder.
+
+## What is in this repository
+
+```
+skills/VideoPipeline/
+  SKILL.md                    short core: stages, gates, scene-detail rule, token rules
+  references/
+    scene-rules.md            storyboard and scene detail, item craft, hero rule, checks
+    voice.md                  voice choice, Thai phrasing rule, VoxCPM2 fixes
+    build-method.md           how to choose a scene engine
+    formats.md                file formats read by gate.py
+  scripts/gate.py             scripted gates, flat-area finder, contact sheets
+```
+
+Claude reads the core file on every run and a reference file only when a stage needs it, which keeps token use low. By a rough estimate from character counts (not measured with a tokenizer), the text loaded at the start is a little over half the size of the original single file, and the rest loads on demand.
+
+## Limits
+
+- `gate.py` was tested on small synthetic projects, not yet on a full real video.
+- Whether a chosen engine can read scene items from `storyboard.json` must be checked when the engine is chosen.
 - No API keys are stored here. Provide your own TTS keys at run time.
+- Voice, image and music licences are yours to confirm; the pipeline records them but does not grant them.

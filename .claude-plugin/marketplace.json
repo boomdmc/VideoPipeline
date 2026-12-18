@@ -1,11 +1,13 @@
 {
   "name": "videopipeline",
-  "owner": { "name": "boomdmc" },
+  "owner": {
+    "name": "boomdmc"
+  },
   "plugins": [
     {
       "name": "VideoPipeline",
       "source": "./",
-      "description": "9-stage Thai news video pipeline (news, script, reading, voice, map, scene, sub, mix, QA) with a gate at each stage."
+      "description": "Thai news and marketing video pipeline (brief to publish: facts, script, storyboard, reading, voice, map, scene, sub, mix, QA) with a pass/fail gate at each stage."
     }
   ]
 }

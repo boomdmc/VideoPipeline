@@ -1,1 +1,1 @@
-{"name": "VideoPipeline", "description": "Run or recheck a 9-stage Thai news video pipeline (news, script, reading, voice, map, scene, sub, mix, QA) with a gate at each stage. Use for news video production or auditing its flow."}
+{"name": "VideoPipeline", "description": "Thai news and marketing video pipeline (brief to publish: facts, script, storyboard, reading, voice, map, scene, sub, mix, QA) with a pass/fail gate at each stage. Use to produce a video or audit its flow."}
