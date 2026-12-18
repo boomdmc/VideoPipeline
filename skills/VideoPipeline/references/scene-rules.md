@@ -33,7 +33,7 @@ Every scene is packed and cinematic, never bare. Plan and list items at 2b, draw
 
 **Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the brief's palette and style rules. Never copy a known character, logo or brand.
 
-**Storyboard record:** per scene, a numbered item list per layer and a count line `L1 n / L2 n / L3 n / L4 n / total n`. A scene below the minimums fails 2b.
+**Storyboard record:** `storyboard.json` lists every item by name, per layer, per scene (fields in `formats.md`). `scripts/gate.py board` computes the counts. A scene below the minimums fails 2b. Scene code reads items from this file, so the list is never written twice.
 
 ## 2. Item craft: how each item is drawn
 
@@ -62,12 +62,12 @@ The hero is the most detailed and best-looking thing in the frame. Never a stick
 - **Light:** 3+ tones, rim light, contact shadow. Strongest contrast and cleanest silhouette in the frame.
 - **Scale:** large enough to see detail at delivery size. For wide shots add a closer crop or clearer pose.
 
-## Checks (stage 6 before full render, and stage 9)
+## Checks (stage 6, before full render; stage 9 only compares the final against these)
 
-1. One preview still per scene, plus 2-3 frames of the busiest scenes.
-2. Count items per layer against the storyboard list.
-3. Look for flat empty areas over 1/8 frame, untextured grey blocks, clutter hiding the subject, and text or label collisions (lower-thirds, route lines, signs, subtitles).
-4. Full-size crop of every hero, and at least 3 random items per scene. Ask: reads without a label? silhouette right? has its parts, shading, wear? Hero: stiff, flat, simplified, off the character sheet, or less detailed than its props means fail.
+1. One preview still per scene, plus 2-3 frames of the busiest scenes. View all stills on contact sheets first.
+2. Counts: `scripts/gate.py board` covers every scene. Confirm the drawn items match the list.
+3. Empty areas: run `python scripts/gate.py flat <still>` on every scene's still and open only the flagged region. Also look for clutter hiding the subject and text or label collisions (lower-thirds, route lines, signs, subtitles).
+4. Full-size crop of every hero (one image each), and at least 3 random items per scene. Put the 3 item crops of one scene on one sheet; crops are small, so no detail is lost. Ask: reads without a label? silhouette right? has its parts, shading, wear? Hero: stiff, flat, simplified, off the character sheet, or less detailed than its props means fail.
 5. Fail goes back to 2b (list, key parts, hero, sheet) or 6 (redraw). Note the fix in the storyboard.
 
 All checks apply to every scene, none are sampled.

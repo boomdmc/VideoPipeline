@@ -14,15 +14,23 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 | 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, voice provider, **build method** (engine + style, chosen only after reading the candidate repos in `references/build-method.md`), licence plan, approver, data class (public / internal / confidential). |
 | 1 | Facts (ข่าว) | `01_news/facts.md` | Each fact has id, source URL, date. Internal claims also have an owner sign-off. Key facts have 2+ sources. |
 | 2 | Script (บท) | `02_script/script.md` | Numbered lines, each cites fact id(s). No claim without an id. Fits runtime. **Approval A** (brand/legal) if the brief names an approver. |
-| 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.md` | One row per scene: visual and camera, on-screen elements, hero, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers with a count per layer**, script line no., voice tone, duration, SFX/music. Every script line is in exactly one scene. A scene below the minimums in "Scene detail" below fails this gate. Full rules: `references/scene-rules.md`. |
+| 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.json` | One entry per scene: visual and camera, on-screen elements, hero, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers**, script line no., voice tone, duration, SFX/music. Counts come from the lists, not from memory. Every script line is in exactly one scene. A scene below the minimums in "Scene detail" below fails this gate. This file is the single source of truth: scene code reads its items from it, so items are never written twice. Fields: `references/formats.md`. Rules: `references/scene-rules.md`. |
 | 3 | Reading (คำอ่าน) | `03_reading/reading.md` | No digits, Latin letters or abbreviations. Numbers, years (พ.ศ.), %, acronyms, names written as Thai spoken form. Brand and product names follow the pronunciation list in the brief. |
 | 4 | Voice (เสียง) | `04_voice/line_NN.wav` + `durations.json` | One clip per line, tone taken from the storyboard tone column (prompt or tag per provider). One voice for the whole video. 1-line test approved before the batch. VoxCPM2: every clip ASR-checked for a swallowed first word. Other non-Google/ElevenLabs voices: phrases split and joined per the phrasing rule. Silence trimmed, 30-50 ms fade-out per clip. No clipping, no silence over 1.5 s, no click or breath at joins. Names and numbers spot-checked. Provider rules: `references/voice.md`. |
 | 5 | Map (แผนที่) | `05_map/*.png` | Only places named in the script. Thai labels match script spelling. |
-| 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the engine chosen in the brief, to the storyboard and `references/scene-rules.md`. Previews checked before full render. **Approval B**: rough cut approved before full render. Same size, fps and encoder for all scenes, so they join with concat `-c copy`. |
+| 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the engine chosen in the brief, to the storyboard and `references/scene-rules.md`. Every scene's preview fully checked here, before full render (the one place craft, hero and detail are judged). **Approval B**: rough cut approved before full render. Same size, fps and encoder for all scenes, so they join with concat `-c copy`. |
 | 7 | Sub (ซับ) | `07_sub/subs.srt` | Text from the script, not the reading text. Max 2 lines, about 42 chars each. No overlap. Timing matches voice. Sane Thai word breaks. |
 | 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + SFX. -14 LUFS (ffmpeg loudnorm), true peak under -1 dB. No clipping. |
 | 9 | QA | `09_qa/qa_report.md` | Checklist below. |
 | 10 | Publish | `10_publish/publish.md` | Title, description, thumbnail, SRT, UTM links, AI-voice disclosure, licence log complete. |
+
+## Scripted gates (run these, do not read logs)
+
+`python scripts/gate.py work/<slug> [stage ...]` (path relative to this skill's folder) checks stages 1, 2, 2b, 3, 4, 6, 7 and 8 and prints one PASS or FAIL line per stage. Read only the FAIL lines.
+
+- **It measures:** fact ids, URLs and dates; script citations; scene-detail counts and line coverage; digits and Latin letters in reading; voice clipping, silence and duration; scene length against voice and one shared format; subtitle length and overlap; loudness and true peak.
+- **It cannot judge:** name pronunciation, joins between clips, Thai word breaks, tone, picture quality. Check those by hand.
+- A stage passes only when `gate.py` passes **and** its manual items are checked. File formats: `references/formats.md`.
 
 ## Scene detail (non-negotiable, always on, never traded for tokens)
 
@@ -56,21 +64,21 @@ Total at least 26 per scene; establishing and wide scenes at least 40. Close-ups
 ## Mode B: Recheck an existing video
 
 1. List which stage folders exist and which are empty.
-2. Rerun every gate from stage 1 up. Ignore old manifest status.
+2. Run `scripts/gate.py` for stages 1 up (cheap), then the manual items. Ignore old manifest status.
 3. Report: stage, pass/fail, one-line reason, file.
 4. The earliest fail is the root. Everything after it is stale. Fix the root, rerun only what follows.
 5. Detail added to a finished video: update the storyboard first, redraw only affected scenes, rerun 7-9 only if timing changed.
 
 ## Stage 9 QA checklist
 
-Extract a frame every 2 s and view them. Write `qa_report.md`: pass/fail per item, plus the loop-back stage for each fail.
+Run `scripts/gate.py` first. Then view contact sheets, not single frames: `python scripts/gate.py sheet work/<slug>/08_mix/final.mp4 work/<slug>/09_qa/sheets` (9 frames per image, one frame every 2 s). Scene craft, hero and detail were fully checked at stage 6, so here compare the final against the approved previews and open a full-size crop only where a sheet looks different or wrong. Write `qa_report.md`: pass/fail per item, plus the loop-back stage for each fail.
 
 - **Text:** no overlap or collision, no cut-off Thai tone marks, subs do not cover map labels or key visuals.
 - **Facts:** every number, name, date matches `facts.md`.
 - **Sync:** sample 5 points; sub text shows while the voice says it.
 - **Audio:** no pop or clipping, voice clear over music, names pronounced right, no sound at line ends, no cut-off word endings at scene cuts.
 - **Runtime** within target. **Tone** of each line matches its storyboard tone and picture.
-- **Scenes** (per `references/scene-rules.md`): item counts, empty areas, crowding, item craft, hero crops. Check every scene.
+- **Scenes** (per `references/scene-rules.md`): item counts come from `gate.py` (every scene); the sheets cover every scene for empty areas, crowding and changes since the approved previews.
 - **Licence** check done for images, music, voice, and approvals recorded.
 
 ## Loop-back rule
@@ -86,6 +94,8 @@ Name the earliest stage that caused the fail, then redo from there. Never patch 
 - Read a reference file only when you reach the stage that needs it.
 - Stage files are tables or bullets, not prose. Manifest notes are one line.
 - Keep large output (ffmpeg, scrape, ASR logs) in files; read only the tail or summary.
+- Images cost the most. Scan with contact sheets at reduced size; open full-size only for hero crops and for anything a sheet or script flags. Put several small crops on one sheet.
+- Run `scripts/gate.py` instead of reading files or logs to check a stage.
 - Give each stage subagent a brief that says "reply in 10 lines or fewer".
 - Do not re-read files you just wrote. Do not recap between stages.
 - After a fix, rerun only the failed stage's gate and the stages after it.
