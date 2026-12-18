@@ -11,7 +11,7 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 
 | # | Stage | Output | Gate (must pass) |
 |---|-------|--------|------------------|
-| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, **voice** (provider, route, key source and commercial status, picked with the voice chooser in `references/voice.md`; never store a key), **build method** (engine + style, chosen only after reading the candidate repos in `references/build-method.md`; every option shown to the user carries direct preview and style-file links), licence plan, approver, data class (public / internal / confidential). |
+| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, **voice** (provider, route, key source and commercial status, picked with the voice chooser in `references/voice.md`; never store a key), **sound** (music/ambience source and SFX source with commercial status, picked with the chooser in `references/sound.md`), **build method** (engine + style, chosen only after reading the candidate repos in `references/build-method.md`; every option shown to the user carries direct preview and style-file links), licence plan, approver, data class (public / internal / confidential). |
 | 1 | Facts (ข่าว) | `01_news/facts.md` | Each fact has id, source URL, date. Internal claims also have an owner sign-off. Key facts have 2+ sources. |
 | 2 | Script (บท) | `02_script/script.md` | Numbered lines, each cites fact id(s). No claim without an id. Fits runtime. **Approval A** (brand/legal) if the brief names an approver. |
 | 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.json` | One entry per scene: visual and camera, on-screen elements, hero, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers**, script line no., voice tone, duration, SFX/music. Counts come from the lists, not from memory. Every script line is in exactly one scene. A scene below the minimums in "Scene detail" below fails this gate. This file is the single source of truth: scene code reads its items from it, so items are never written twice. Fields: `references/formats.md`. Rules: `references/scene-rules.md`. |
@@ -20,16 +20,17 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 | 5 | Map (แผนที่) | `05_map/*.png` | Only places named in the script. Thai labels match script spelling. |
 | 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the engine chosen in the brief, to the storyboard and `references/scene-rules.md`. Every scene's preview fully checked here, before full render (the one place craft, hero and detail are judged). **Approval B**: rough cut approved before full render. Same size, fps and encoder for all scenes, so they join with concat `-c copy`. |
 | 7 | Sub (ซับ) | `07_sub/subs.srt` | Text from the script, not the reading text. Max 2 lines, about 42 chars each. No overlap. Timing matches voice. Sane Thai word breaks. |
-| 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + SFX. -14 LUFS (ffmpeg loudnorm), true peak under -1 dB. No clipping. |
+| 7b | Sound (เสียงประกอบ) | `07_sound/cues.json` + audio files | Every scene has background music or ambience. Every SFX cue names a scene and a time inside it. Every file exists, covers its scenes (or loops), has a source, and is listed in `licence.md`. Music mood matches the storyboard tone. Rules: `references/sound.md`. |
+| 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + ambience + SFX from stage 7b. Voice stays clearly on top. -14 LUFS (ffmpeg loudnorm), true peak under -1 dB. No clipping. |
 | 9 | QA | `09_qa/qa_report.md` | Checklist below. |
 | 10 | Publish | `10_publish/publish.md` | Title, description, thumbnail, SRT, UTM links, AI-voice disclosure, licence log complete. |
 
 ## Scripted gates (run these, do not read logs)
 
-`python scripts/gate.py work/<slug> [stage ...]` (path relative to this skill's folder) checks stages 1, 2, 2b, 3, 4, 6, 7 and 8 and prints one PASS or FAIL line per stage. Read only the FAIL lines.
+`python scripts/gate.py work/<slug> [stage ...]` (path relative to this skill's folder) checks stages 1, 2, 2b, 3, 4, 6, 7, 7b and 8 and prints one PASS or FAIL line per stage. Read only the FAIL lines.
 
-- **It measures:** fact ids, URLs and dates; script citations; scene-detail counts and line coverage; digits and Latin letters in reading; voice clipping, silence and duration; scene length against voice and one shared format; subtitle length and overlap; loudness and true peak.
-- **It cannot judge:** name pronunciation, joins between clips, Thai word breaks, tone, picture quality. Check those by hand.
+- **It measures:** fact ids, URLs and dates; script citations; scene-detail counts and line coverage; digits and Latin letters in reading; voice clipping, silence and duration; scene length against voice and one shared format; subtitle length and overlap; sound cues (coverage, timing, files, licence entries); loudness and true peak.
+- **It cannot judge:** name pronunciation, joins between clips, Thai word breaks, tone, picture quality, music mood and sound balance. Check those by hand.
 - A stage passes only when `gate.py` passes **and** its manual items are checked. File formats: `references/formats.md`.
 
 ## Scene detail (non-negotiable, always on, never traded for tokens)
@@ -51,7 +52,7 @@ Total at least 26 per scene; establishing and wide scenes at least 40. Close-ups
 - Thai text in graphics and subs: Sarabun unless the brief names a brand font.
 - Voice comes from an external TTS chosen in the brief. Read `references/voice.md` at stage 0 for the chooser (dialog with key and commercial-use notes), then again at stages 3 and 4. API keys come from environment variables and are never written to any file.
 - Test one sentence with the chosen voice before the batch.
-- `licence.md`: every image, music track and voice, with commercial-use status and expiry. Confidential facts never go to an external service the contract does not cover.
+- `licence.md`: every image, music track, sound effect and voice, with commercial-use status and expiry. Confidential facts never go to an external service the contract does not cover.
 - Render once per request. Fix one scene by re-rendering only that scene (and the next if it holds a crossfade).
 
 ## Mode A: Run
@@ -76,7 +77,7 @@ Run `scripts/gate.py` first. Then view contact sheets, not single frames: `pytho
 - **Text:** no overlap or collision, no cut-off Thai tone marks, subs do not cover map labels or key visuals.
 - **Facts:** every number, name, date matches `facts.md`.
 - **Sync:** sample 5 points; sub text shows while the voice says it.
-- **Audio:** no pop or clipping, voice clear over music, names pronounced right, no sound at line ends, no cut-off word endings at scene cuts.
+- **Audio:** no pop or clipping, voice clear over music and effects, effects land on the visible action, names pronounced right, no sound at line ends, no cut-off word endings at scene cuts.
 - **Runtime** within target. **Tone** of each line matches its storyboard tone and picture.
 - **Scenes** (per `references/scene-rules.md`): item counts come from `gate.py` (every scene); the sheets cover every scene for empty areas, crowding and changes since the approved previews.
 - **Licence** check done for images, music, voice, and approvals recorded.
@@ -87,6 +88,7 @@ Name the earliest stage that caused the fail, then redo from there. Never patch 
 
 - Wrong pronunciation: stage 3, then 4, 6, 7, 8, 9.
 - Wrong fact: stage 1, then everything.
+- Wrong mood, missing or too-loud sound: stage 7b, then 8, 9.
 - Thin or weak scenes: stage 2b (list) or 6 (draw), then 9.
 
 ## Token economy

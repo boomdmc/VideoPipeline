@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scripted gates for news-video-pipeline. Prints one short line per check.
 
-  python gate.py <workdir> [stage ...]     stages: facts script board reading voice scene sub mix
+  python gate.py <workdir> [stage ...]     stages: facts script board reading voice scene sub sound mix
   python gate.py flat <image> [--grid 16x9] [--std 6]     flat empty area (>= 1/8 frame) in a still
   python gate.py sheet <video> <outdir> [--every 2] [--cols 3] [--rows 3] [--width 480]   contact sheets
 
@@ -243,6 +243,61 @@ def sub(w, maxchars=44):
     report("sub", bad, f"{n} cues (max {maxchars} display chars; word breaks: check by hand)")
 
 
+# ---------- stage 7b: sound ----------
+def sound(w, scenes):
+    cues = json.loads((w / "07_sound/cues.json").read_text(encoding="utf-8"))
+    sdur = {}
+    for s in scenes:
+        p = w / f"06_scene/scene_{s['no']:02d}.mp4"
+        sdur[s["no"]] = duration(p) if p.exists() else float(s.get("duration") or 0)
+    lic_path = w / "licence.md"
+    lic = lic_path.read_text(encoding="utf-8") if lic_path.exists() else None
+    bad, covered = [], set()
+    if lic is None:
+        bad.append("licence.md missing")
+
+    def check_file(item, label):
+        f = item.get("file")
+        path = w / "07_sound" / f if f else None
+        if not path or not path.exists():
+            bad.append(f"{label} file missing ({f})")
+            return None
+        if not item.get("source"):
+            bad.append(f"{label} {f} has no source")
+        if lic is not None and f not in lic:
+            bad.append(f"{label} {f} not in licence.md")
+        return path
+
+    for m in cues.get("music", []):
+        a, b = m.get("from_scene"), m.get("to_scene")
+        if a not in sdur or b not in sdur or a > b:
+            bad.append(f"music {m.get('file')} has bad scene range {a}-{b}")
+            continue
+        covered.update(range(a, b + 1))
+        path = check_file(m, "music")
+        span = sum(sdur[n] for n in range(a, b + 1))
+        if path and not m.get("loop") and duration(path) < span - 0.5:
+            bad.append(f"music {m['file']} {duration(path):.1f}s shorter than scenes {a}-{b} ({span:.1f}s), set loop or use a longer track")
+    for m in cues.get("ambience", []):
+        if m.get("scene") not in sdur:
+            bad.append(f"ambience {m.get('file')} names unknown scene {m.get('scene')}")
+            continue
+        covered.add(m["scene"])
+        check_file(m, "ambience")
+    for c in cues.get("sfx", []):
+        n, at = c.get("scene"), c.get("at")
+        if n not in sdur:
+            bad.append(f"sfx {c.get('file')} names unknown scene {n}")
+            continue
+        if not isinstance(at, (int, float)) or not 0 <= at <= sdur[n]:
+            bad.append(f"sfx {c.get('file')} at {at} outside scene {n} (0-{sdur[n]:.1f}s)")
+        check_file(c, "sfx")
+    for s in scenes:
+        if s["no"] not in covered:
+            bad.append(f"scene {s['no']} has no music or ambience")
+    report("sound", bad, f"{len(cues.get('music', []))} music, {len(cues.get('ambience', []))} ambience, {len(cues.get('sfx', []))} sfx cues; every scene covered, all files licensed (ducking and balance: listen)")
+
+
 # ---------- stage 8: mix ----------
 def mix(w):
     p = w / "08_mix/final.mp4"
@@ -320,12 +375,12 @@ def main(argv):
         sheet(argv[2], argv[3], int(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)))
     else:
         w = Path(argv[1])
-        want = argv[2:] or ["facts", "script", "board", "reading", "voice", "scene", "sub", "mix"]
+        want = argv[2:] or ["facts", "script", "board", "reading", "voice", "scene", "sub", "sound", "mix"]
         need = {"facts": "01_news/facts.md", "script": "02_script/script.md", "board": "02_script/storyboard.json",
                 "reading": "03_reading/reading.md", "voice": "04_voice/durations.json", "scene": "06_scene",
-                "sub": "07_sub/subs.srt", "mix": "08_mix/final.mp4"}
+                "sub": "07_sub/subs.srt", "sound": "07_sound/cues.json", "mix": "08_mix/final.mp4"}
         ids, nums, scenes, dur = set(), [], [], {}
-        for st in ["facts", "script", "board", "reading", "voice", "scene", "sub", "mix"]:
+        for st in ["facts", "script", "board", "reading", "voice", "scene", "sub", "sound", "mix"]:
             if st not in want:
                 continue
             if not (w / need[st]).exists():
@@ -340,6 +395,8 @@ def main(argv):
                 elif st == "scene":
                     scene(w, scenes, dur) if scenes else print("SKIP scene: needs storyboard.json")
                 elif st == "sub": sub(w)
+                elif st == "sound":
+                    sound(w, scenes) if scenes else print("SKIP sound: needs storyboard.json")
                 elif st == "mix": mix(w)
             except Exception as e:  # keep going, report once
                 out(False, st, f"error {type(e).__name__}: {e}")

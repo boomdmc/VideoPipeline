@@ -10,6 +10,8 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 | `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. `#` lines and blank lines are ignored. Only the text before ` \| ` is checked. |
 | `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`. |
 | `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no`. |
+| `07_sound/cues.json` | See below. Audio files live beside it in `07_sound/`. |
+| `licence.md` | Free text, but every sound file name must appear in it. |
 | `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue, 44 display chars per line (Thai vowel and tone marks are not counted). |
 | `08_mix/final.mp4` | Loudness -14 LUFS (+-1), true peak under -1 dB. |
 
@@ -28,3 +30,16 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 - One entry per item, named specifically ("rusted shutter with graffiti", not "building"). The scene code draws from this list.
 - Every script line number appears in exactly one scene.
 - Extra fields (visual, tone, duration, sfx, on-screen text) are free-form; the gate ignores them.
+
+## cues.json
+
+```json
+{"music":    [{"file": "bed_main.wav", "from_scene": 1, "to_scene": 4, "mood": "tense", "source": "generated in code", "loop": false}],
+ "ambience": [{"scene": 2, "file": "street.wav", "source": "own recording"}],
+ "sfx":      [{"scene": 3, "at": 1.2, "file": "door_slam.wav", "vol_db": -6, "source": "licensed library"}]}
+```
+
+- Every scene must be covered by a music range or an ambience entry.
+- `at` is seconds from the start of that scene and must fall inside the scene. `vol_db` is optional.
+- Music shorter than its scenes fails unless `"loop": true`.
+- Every entry needs `file` (in `07_sound/`) and `source`, and the file name must appear in `licence.md`.

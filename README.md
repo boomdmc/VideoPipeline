@@ -3,8 +3,8 @@
 A Claude plugin that makes a Thai news or marketing video the same way every time: **facts, script, storyboard, voice, scenes, subtitles, mix, QA, publish**. Each stage has a pass/fail gate, and Claude never moves on until the gate passes.
 
 ```
-Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scene → Sub → Mix → QA → Publish
-  0       1        2         2b          3         4      5      6       7     8     9      10
+Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scene → Sub → Sound → Mix → QA → Publish
+  0       1        2         2b          3         4      5      6       7     7b     8     9      10
 ```
 
 ## What it helps with
@@ -16,6 +16,7 @@ Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scen
 | Thai text-to-speech reads numbers, years or English words wrongly | A separate "reading" stage turns digits, years (พ.ศ.), percentages, acronyms and names into Thai spoken form before any voice is made. |
 | The voice sounds choppy, changes between lines, or swallows the first word | Rules for phrase splitting and pauses, one voice for the whole video, and a check that every clip starts with the right word. |
 | Scenes look empty or generic | Each scene must list its detail items one by one, in four depth layers, with minimum counts (26 items per scene, 40 for wide shots). Every scene has a named hero drawn in detail. |
+| The video feels flat or silent, or music buries the voice | A Sound stage plans background music, ambience and sound effects per scene, ties each effect to a visible action and a time, and the mix keeps the voice on top. |
 | Pictures, subtitles and voice drift out of sync | Scene length must match voice length within 0.3 seconds, and all scenes share one size, frame rate and encoder so they join without re-encoding. |
 | A voice that cannot be used commercially is picked by mistake | The voice dialog shows, per option, what it needs and whether commercial use is allowed. A business video on a non-commercial route stops until you switch or accept the risk. |
 | Legal, brand or licence problems found after publishing | The brief records the goal, KPI, approver and data class. There are two approval checkpoints, and a licence log for every image, music track and voice. |
@@ -27,7 +28,7 @@ Claude works in a folder `work/<slug>/` with one sub-folder per stage and a `man
 
 | # | Stage | What happens | What you get | Passes when |
 |---|-------|--------------|--------------|-------------|
-| 0 | **Brief** | Decide what the video is for. | `00_brief/brief.md` | Goal and one KPI, audience, call to action, runtime, aspect ratio, language, tone, voice, build method, licence plan, approver and data class are written down. The voice and the build method are each picked from a choice dialog (see below); the voice choice records the provider, key source and commercial-use status. |
+| 0 | **Brief** | Decide what the video is for. | `00_brief/brief.md` | Goal and one KPI, audience, call to action, runtime, aspect ratio, language, tone, voice, sound, build method, licence plan, approver and data class are written down. The voice, the sound source and the build method are each picked from a choice dialog (see below); the voice choice records the provider, key source and commercial-use status. |
 | 1 | **Facts** | Collect what is true and where it came from. | `01_news/facts.md` | Each fact has an id, source URL and date. Key facts have two or more sources. |
 | 2 | **Script** | Write numbered lines that fit the runtime. | `02_script/script.md` | Every line cites fact ids. Approval A (brand or legal) is done if the brief names an approver. |
 | 2b | **Storyboard** | Plan each scene: camera, hero, on-screen text, and every detail item in four layers (far, mid, near, foreground and effects). | `02_script/storyboard.json` | Every script line is in exactly one scene. Every scene meets the detail minimums. |
@@ -36,7 +37,8 @@ Claude works in a folder `work/<slug>/` with one sub-folder per stage and a `man
 | 5 | **Map** | Draw maps for places named in the script. | `05_map/*.png` | Only named places appear, and Thai labels match the script spelling. |
 | 6 | **Scene** | Draw and render each scene with the engine chosen in the brief. | `06_scene/scene_NN.mp4` | Scene length matches voice length. Every detail item is drawn. Heroes and items are checked up close. Approval B (rough cut) is done before the full render. |
 | 7 | **Sub** | Make subtitles from the script text. | `07_sub/subs.srt` | At most 2 lines per cue, no overlap, timing matches the voice. |
-| 8 | **Mix** | Combine voice, ducked music and sound effects. | `08_mix/final.mp4` | About -14 LUFS, true peak under -1 dB, no clipping. |
+| 7b | **Sound** | Plan and source background music, ambience and sound effects. Each effect is tied to a scene and a time. | `07_sound/cues.json` and audio files | Every scene has music or ambience. Every cue is inside its scene. Every file exists, covers its scenes and is listed in `licence.md`. |
+| 8 | **Mix** | Combine voice, ducked music, ambience and sound effects. | `08_mix/final.mp4` | About -14 LUFS, true peak under -1 dB, no clipping. |
 | 9 | **QA** | Review the finished video. | `09_qa/qa_report.md` | Zero open fails. Each fail names the stage to loop back to. |
 | 10 | **Publish** | Prepare the release. | `10_publish/publish.md` | Title, description, thumbnail, subtitles, tracking links, AI-voice disclosure and licence log are complete. |
 
@@ -66,7 +68,20 @@ FAIL board: scene 2 (normal) near 3<8, total 21<26
 GATE: 7 pass, 1 fail
 ```
 
-It checks fact ids and URLs, script citations, scene-detail counts and line coverage, digits and Latin letters in the reading text, voice clipping, silence and duration, scene length against voice, subtitle length and overlap, and loudness. It cannot judge name pronunciation, joins between clips, Thai word breaks, tone or picture quality, so those stay manual. It needs Python 3.9+ and ffmpeg; `flat` also needs Pillow and numpy. File formats are in [`references/formats.md`](skills/VideoPipeline/references/formats.md).
+It checks fact ids and URLs, script citations, scene-detail counts and line coverage, digits and Latin letters in the reading text, voice clipping, silence and duration, scene length against voice, subtitle length and overlap, sound cue coverage, timing and licence entries, and loudness. It cannot judge name pronunciation, joins between clips, Thai word breaks, tone or picture quality, so those stay manual. It needs Python 3.9+ and ffmpeg; `flat` also needs Pillow and numpy. File formats are in [`references/formats.md`](skills/VideoPipeline/references/formats.md).
+
+## Sound: music, ambience and effects
+
+Sound has three layers: **background music** (instrumental, matching the story's mood), **ambience** (the quiet sound of the place) and **sound effects** (short sounds on visible actions). At the start, Claude asks where each comes from, and every option shows whether commercial use is allowed.
+
+| Source | Commercial use |
+|---|---|
+| Generated in code (synth, ffmpeg or the engine's own audio) | Yes, no third-party licence |
+| Your own or purchased files | Depends on the licence; it is logged |
+| Free-library tracks | Depends on each track: some need credit or forbid commercial use |
+| AI music or sound generator | Depends on the service and plan; free plans can be non-commercial |
+
+Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The mix ducks music under the voice and checks loudness at -14 LUFS. Details are in [`references/sound.md`](skills/VideoPipeline/references/sound.md).
 
 ## Choosing how to build the scenes
 
@@ -112,6 +127,7 @@ skills/VideoPipeline/
   SKILL.md                    short core: stages, gates, scene-detail rule, token rules
   references/
     scene-rules.md            storyboard and scene detail, item craft, hero rule, checks
+    sound.md                  music, ambience and effects: source choice, cues, mixing
     voice.md                  voice choice, Thai phrasing rule, VoxCPM2 fixes
     build-method.md           how to choose a scene engine
     formats.md                file formats read by gate.py
