@@ -69,7 +69,7 @@ It checks fact ids and URLs, script citations, scene-detail counts and line cove
 
 ## Choosing how to build the scenes
 
-The brief records a build method. Before choosing, Claude opens each candidate repo, reads its README and style gallery, shows you two or three matching styles with preview links, and you pick. The four candidates:
+The brief records a build method. Before choosing, Claude opens each candidate repo, reads its README and style gallery, shows you two or three matching styles, each with a direct preview link and a link to its style file so you can look before you pick, and you choose. The four candidates:
 
 | Engine | Best for |
 |---|---|
