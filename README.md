@@ -17,6 +17,7 @@ Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scen
 | The voice sounds choppy, changes between lines, or swallows the first word | Rules for phrase splitting and pauses, one voice for the whole video, and a check that every clip starts with the right word. |
 | Scenes look empty or generic | Each scene must list its detail items one by one, in four depth layers, with minimum counts (26 items per scene, 40 for wide shots). Every scene has a named hero drawn in detail. |
 | Pictures, subtitles and voice drift out of sync | Scene length must match voice length within 0.3 seconds, and all scenes share one size, frame rate and encoder so they join without re-encoding. |
+| A voice that cannot be used commercially is picked by mistake | The voice dialog shows, per option, what it needs and whether commercial use is allowed. A business video on a non-commercial route stops until you switch or accept the risk. |
 | Legal, brand or licence problems found after publishing | The brief records the goal, KPI, approver and data class. There are two approval checkpoints, and a licence log for every image, music track and voice. |
 | Checking takes too many tokens and too much time | A script runs the measurable checks and prints one PASS or FAIL line per stage. Detailed rules load only when a stage needs them. |
 
@@ -26,7 +27,7 @@ Claude works in a folder `work/<slug>/` with one sub-folder per stage and a `man
 
 | # | Stage | What happens | What you get | Passes when |
 |---|-------|--------------|--------------|-------------|
-| 0 | **Brief** | Decide what the video is for. | `00_brief/brief.md` | Goal and one KPI, audience, call to action, runtime, aspect ratio, language, tone, voice provider, build method, licence plan, approver and data class are written down. |
+| 0 | **Brief** | Decide what the video is for. | `00_brief/brief.md` | Goal and one KPI, audience, call to action, runtime, aspect ratio, language, tone, voice, build method, licence plan, approver and data class are written down. The voice and the build method are each picked from a choice dialog (see below); the voice choice records the provider, key source and commercial-use status. |
 | 1 | **Facts** | Collect what is true and where it came from. | `01_news/facts.md` | Each fact has an id, source URL and date. Key facts have two or more sources. |
 | 2 | **Script** | Write numbered lines that fit the runtime. | `02_script/script.md` | Every line cites fact ids. Approval A (brand or legal) is done if the brief names an approver. |
 | 2b | **Storyboard** | Plan each scene: camera, hero, on-screen text, and every detail item in four layers (far, mid, near, foreground and effects). | `02_script/storyboard.json` | Every script line is in exactly one scene. Every scene meets the detail minimums. |
