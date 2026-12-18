@@ -11,7 +11,7 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 
 | # | Stage | Output | Gate (must pass) |
 |---|-------|--------|------------------|
-| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, voice provider, **build method** (engine + style, chosen only after reading the candidate repos in `references/build-method.md`; every option shown to the user carries direct preview and style-file links), licence plan, approver, data class (public / internal / confidential). |
+| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, **voice** (provider, route, key source and commercial status, picked with the voice chooser in `references/voice.md`; never store a key), **build method** (engine + style, chosen only after reading the candidate repos in `references/build-method.md`; every option shown to the user carries direct preview and style-file links), licence plan, approver, data class (public / internal / confidential). |
 | 1 | Facts (ข่าว) | `01_news/facts.md` | Each fact has id, source URL, date. Internal claims also have an owner sign-off. Key facts have 2+ sources. |
 | 2 | Script (บท) | `02_script/script.md` | Numbered lines, each cites fact id(s). No claim without an id. Fits runtime. **Approval A** (brand/legal) if the brief names an approver. |
 | 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.json` | One entry per scene: visual and camera, on-screen elements, hero, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers**, script line no., voice tone, duration, SFX/music. Counts come from the lists, not from memory. Every script line is in exactly one scene. A scene below the minimums in "Scene detail" below fails this gate. This file is the single source of truth: scene code reads its items from it, so items are never written twice. Fields: `references/formats.md`. Rules: `references/scene-rules.md`. |
@@ -49,7 +49,7 @@ Total at least 26 per scene; establishing and wide scenes at least 40. Close-ups
 
 - Work dir `work/<slug>/` with the stage folders above, plus `manifest.json` (per stage: `status` todo/done/failed, `gate_checked_at`, one-line note, approvals with who/when).
 - Thai text in graphics and subs: Sarabun unless the brief names a brand font.
-- Voice comes from an external TTS chosen in the brief. See `references/voice.md`.
+- Voice comes from an external TTS chosen in the brief. Read `references/voice.md` at stage 0 for the chooser (dialog with key and commercial-use notes), then again at stages 3 and 4. API keys come from environment variables and are never written to any file.
 - Test one sentence with the chosen voice before the batch.
 - `licence.md`: every image, music track and voice, with commercial-use status and expiry. Confidential facts never go to an external service the contract does not cover.
 - Render once per request. Fix one scene by re-rendering only that scene (and the next if it holds a crossfade).
