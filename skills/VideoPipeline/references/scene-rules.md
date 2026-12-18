@@ -6,7 +6,7 @@ Read at stage 2b, again at stage 6, and for the stage 9 scene checks. Three rule
 
 Every scene is packed and cinematic, never bare. Plan and list items at 2b, draw them at 6. When unsure, add more.
 
-**Four layers, each listed in `storyboard.md`:**
+**Four layers, each listed in `storyboard.json`:**
 
 | Layer | Contents |
 |-------|----------|
@@ -54,7 +54,7 @@ A plain rectangle, circle or triangle standing in for an object is a fail.
 
 The hero is the most detailed and best-looking thing in the frame. Never a stick figure, blob or stack of plain shapes. Stricter than rule 2.
 
-- **Record:** name the hero per scene in `storyboard.md` (scene no., hero, pose or action, expression or state). A recurring hero gets one character sheet in `00_brief/characters.md`: proportions, face, hair, skin or fur, outfit and colours, accessories, props, and how dirt, damage or mood change. Draw from the sheet every time.
+- **Record:** name the hero per scene in `storyboard.json` (scene no., hero, pose or action, expression or state). A recurring hero gets one character sheet in `00_brief/characters.md`: proportions, face, hair, skin or fur, outfit and colours, accessories, props, and how dirt, damage or mood change. Draw from the sheet every time.
 - **Parts:** 30+ for a person or animal (head, face with eyes, brows, nose, mouth, ears, hair in several masses, neck, shoulders, torso, arms, hands with fingers, legs, feet, clothes with collar, sleeves, folds, seams, pockets, belt, bag, props held correctly).
 - **Face:** readable emotion that fits the story beat.
 - **Acting:** the pose tells the beat at a glance; hands and body do something.

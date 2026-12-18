@@ -21,7 +21,7 @@ Ask with a choice dialog, once for music and ambience, once for SFX. Each option
 | **Free-library tracks** | Download each track | Depends on each track: some need credit, some forbid commercial use. Read every licence; never assume. |
 | **AI music or sound generator** | An account, often an API key | Terms differ by service and plan, and free plans can be non-commercial. Confirm before use. |
 
-Record in `brief.md`: source per layer and commercial status (OK, NOT OK, unconfirmed). If the video is for business and a chosen source is NOT OK or unconfirmed, stop and ask: switch, or knowingly accept the risk and record it. Keys follow the same rules as in `voice.md`: environment variables only, never written to a file.
+Record in `brief.md`: source per layer and commercial status (OK, NOT OK, unconfirmed). If the video is for business and a chosen source is NOT OK or unconfirmed, stop and ask: switch, or knowingly accept the risk and record it. Keys follow the same rules as in `voice-choose.md`: environment variables only, never written to a file.
 
 ## Planning (stage 2b)
 

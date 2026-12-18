@@ -11,12 +11,12 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 
 | # | Stage | Output | Gate (must pass) |
 |---|-------|--------|------------------|
-| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, **voice** (provider, route, key source and commercial status, picked with the voice chooser in `references/voice.md`; never store a key), **sound** (music/ambience source and SFX source with commercial status, picked with the chooser in `references/sound.md`), **build method** (engine + style, chosen only after reading the candidate repos in `references/build-method.md`; every option shown to the user carries direct preview and style-file links), licence plan, approver, data class (public / internal / confidential). |
+| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, approver, data class, licence plan, and three recorded choices, each from its own dialog: **voice** (`references/voice-choose.md`), **sound** (`references/sound.md`), **build method** (`references/build-method.md`). Each choice records its commercial-use status; never store a key. |
 | 1 | Facts (ข่าว) | `01_news/facts.md` | Each fact has id, source URL, date. Internal claims also have an owner sign-off. Key facts have 2+ sources. |
 | 2 | Script (บท) | `02_script/script.md` | Numbered lines, each cites fact id(s). No claim without an id. Fits runtime. **Approval A** (brand/legal) if the brief names an approver. |
 | 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.json` | One entry per scene: visual and camera, on-screen elements, hero, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers**, script line no., voice tone, duration, SFX/music. Counts come from the lists, not from memory. Every script line is in exactly one scene. A scene below the minimums in "Scene detail" below fails this gate. This file is the single source of truth: scene code reads its items from it, so items are never written twice. Fields: `references/formats.md`. Rules: `references/scene-rules.md`. |
 | 3 | Reading (คำอ่าน) | `03_reading/reading.md` | No digits, Latin letters or abbreviations. Numbers, years (พ.ศ.), %, acronyms, names written as Thai spoken form. Brand and product names follow the pronunciation list in the brief. |
-| 4 | Voice (เสียง) | `04_voice/line_NN.wav` + `durations.json` | One clip per line, tone taken from the storyboard tone column (prompt or tag per provider). One voice for the whole video. 1-line test approved before the batch. VoxCPM2: every clip ASR-checked for a swallowed first word. Other non-Google/ElevenLabs voices: phrases split and joined per the phrasing rule. Silence trimmed, 30-50 ms fade-out per clip. No clipping, no silence over 1.5 s, no click or breath at joins. Names and numbers spot-checked. Provider rules: `references/voice.md`. |
+| 4 | Voice (เสียง) | `04_voice/line_NN.wav` + `durations.json` | One clip per line, tone taken from the storyboard tone column (prompt or tag per provider). One voice for the whole video. 1-line test approved before the batch. VoxCPM2: every clip ASR-checked for a swallowed first word. Other non-Google/ElevenLabs voices: phrases split and joined per the phrasing rule. Silence trimmed, 30-50 ms fade-out per clip. No clipping, no silence over 1.5 s, no click or breath at joins. Names and numbers spot-checked. Provider rules: `references/voice-phrasing.md` or `references/voxcpm2.md`, only the one that matches the chosen voice. |
 | 5 | Map (แผนที่) | `05_map/*.png` | Only places named in the script. Thai labels match script spelling. |
 | 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the engine chosen in the brief, to the storyboard and `references/scene-rules.md`. Every scene's preview fully checked here, before full render (the one place craft, hero and detail are judged). **Approval B**: rough cut approved before full render. Same size, fps and encoder for all scenes, so they join with concat `-c copy`. |
 | 7 | Sub (ซับ) | `07_sub/subs.srt` | Text from the script, not the reading text. Max 2 lines, about 42 chars each. No overlap. Timing matches voice. Sane Thai word breaks. |
@@ -50,7 +50,7 @@ Total at least 26 per scene; establishing and wide scenes at least 40. Close-ups
 
 - Work dir `work/<slug>/` with the stage folders above, plus `manifest.json` (per stage: `status` todo/done/failed, `gate_checked_at`, one-line note, approvals with who/when).
 - Thai text in graphics and subs: Sarabun unless the brief names a brand font.
-- Voice comes from an external TTS chosen in the brief. Read `references/voice.md` at stage 0 for the chooser (dialog with key and commercial-use notes), then again at stages 3 and 4. API keys come from environment variables and are never written to any file.
+- Voice comes from an external TTS chosen in the brief. Choose it at stage 0 with `references/voice-choose.md`. API keys come from environment variables and are never written to any file.
 - Test one sentence with the chosen voice before the batch.
 - `licence.md`: every image, music track, sound effect and voice, with commercial-use status and expiry. Confidential facts never go to an external service the contract does not cover.
 - Render once per request. Fix one scene by re-rendering only that scene (and the next if it holds a crossfade).
@@ -86,14 +86,15 @@ Run `scripts/gate.py` first. Then view contact sheets, not single frames: `pytho
 
 Name the earliest stage that caused the fail, then redo from there. Never patch only `final.mp4`.
 
-- Wrong pronunciation: stage 3, then 4, 6, 7, 8, 9.
+- Wrong pronunciation: stage 3, then 4, 6, 7, 7b, 8, 9 (voice length changes scene and cue timing).
 - Wrong fact: stage 1, then everything.
 - Wrong mood, missing or too-loud sound: stage 7b, then 8, 9.
 - Thin or weak scenes: stage 2b (list) or 6 (draw), then 9.
 
 ## Token economy
 
-- Read a reference file only when you reach the stage that needs it.
+- Read a reference file only when you reach the stage that needs it, and only once per video: it stays in context. Voice files: read only the one matching the chosen voice.
+- Reading candidate engine repos is the biggest text cost. Give it to one subagent per engine that returns at most 10 lines (style names, preview link, file link, fit). Never paste whole READMEs into the main context.
 - Stage files are tables or bullets, not prose. Manifest notes are one line.
 - Keep large output (ffmpeg, scrape, ASR logs) in files; read only the tail or summary.
 - Images cost the most. Scan with contact sheets at reduced size; open full-size only for hero crops and for anything a sheet or script flags. Put several small crops on one sheet.

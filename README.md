@@ -107,7 +107,7 @@ At the start, Claude shows a choice dialog for the voice. Each option says what 
 | Niwat (th-TH-NiwatNeural) | Azure AI Speech key and region, or the free edge-tts route | Only through Azure AI Speech. The free edge-tts route has no official commercial terms: test or personal use only |
 | VoxCPM2 (local) | Nothing, runs on your PC | Yes (Apache-2.0). Label the narration as AI-made, and clone only a voice you may use |
 
-API keys are read from environment variables (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`) and are never written to a file. If a key is pasted into the chat, it is used for that session only. If the video is for business and the chosen route is non-commercial, the pipeline stops and asks you to switch or accept the risk. Voices that do not handle long text well (Niwat and other local models) get hand-split phrases with set pauses; VoxCPM2 clones one voice for all lines and checks every clip for a swallowed first word. Terms change, so confirm them before publishing. See [`references/voice.md`](skills/VideoPipeline/references/voice.md).
+API keys are read from environment variables (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`) and are never written to a file. If a key is pasted into the chat, it is used for that session only. If the video is for business and the chosen route is non-commercial, the pipeline stops and asks you to switch or accept the risk. Voices that do not handle long text well (Niwat and other local models) get hand-split phrases with set pauses; VoxCPM2 clones one voice for all lines and checks every clip for a swallowed first word. Terms change, so confirm them before publishing. See [`references/voice-choose.md`](skills/VideoPipeline/references/voice-choose.md).
 
 ## Install
 
@@ -128,13 +128,15 @@ skills/VideoPipeline/
   references/
     scene-rules.md            storyboard and scene detail, item craft, hero rule, checks
     sound.md                  music, ambience and effects: source choice, cues, mixing
-    voice.md                  voice choice, Thai phrasing rule, VoxCPM2 fixes
+    voice-choose.md           voice chooser, API-key handling, commercial-use status
+    voice-phrasing.md         Thai phrase splitting and pauses (Niwat and other local voices)
+    voxcpm2.md                VoxCPM2 setup and fixes
     build-method.md           how to choose a scene engine
     formats.md                file formats read by gate.py
   scripts/gate.py             scripted gates, flat-area finder, contact sheets
 ```
 
-Claude reads the core file on every run and a reference file only when a stage needs it, which keeps token use low. By a rough estimate from character counts (not measured with a tokenizer), the text loaded at the start is a little over half the size of the original single file, and the rest loads on demand.
+Claude reads the core file on every run and a reference file only when a stage needs it, once per video. Only the voice file that matches the chosen voice is read. Engine research is handed to subagents that return a short summary, so raw READMEs stay out of the main context. Rough estimates from character counts, not measured with a tokenizer: the text loaded at the start is about half the size of the original single file, but a full run that reads every reference it needs is about 50-60% more text than that file, because the pipeline now does more (choosers, sound, scripted gates). The saving is meant to come from elsewhere: checks done by script instead of read by Claude, and far fewer images viewed. That saving has not been measured on a real video.
 
 ## Limits
 
