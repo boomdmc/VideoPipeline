@@ -1,0 +1,73 @@
+# Scene rules (stages 2b, 6, 9)
+
+Read at stage 2b, again at stage 6, and for the stage 9 scene checks. Three rules: detail (how many items), craft (how well each is drawn), hero (the main subject).
+
+## 1. Scene detail: how many items
+
+Every scene is packed and cinematic, never bare. Plan and list items at 2b, draw them at 6. When unsure, add more.
+
+**Four layers, each listed in `storyboard.md`:**
+
+| Layer | Contents |
+|-------|----------|
+| 1 Far | Sky, skyline, smoke, clouds, birds, aircraft, light source, distant buildings, distant crowd or traffic |
+| 2 Mid | Buildings, shopfronts, vehicles, signs with real in-world text, poles, cables, trees, fences, stalls, background people, parked or wrecked things |
+| 3 Near | The action, plus props that belong to the place (desk items, shelves, stock, barriers, shrine, tools, bags, furniture, litter, tipped or broken objects, puddles, cracks, stains) |
+| 4 Foreground and effects | Dust, papers, sparks, steam, smoke, droplets, light shafts, motion lines, falling ash or leaves, plants in front, blur, flicker, colour wash |
+
+**Minimums per scene** (count each object, not each type):
+
+| Scene type | L1 | L2 | L3 | L4 | Total |
+|------------|----|----|----|----|-------|
+| Normal | 5 | 8 | 8 | 5 | 26 |
+| Establishing or wide | | | | | 40 |
+| Close-up or insert | 3 | 3 | 6 | 5 | detailed background texture |
+
+**Density**
+- No flat empty area larger than about 1/8 of the frame without a prop, texture, shadow or light.
+- Every wall, floor and sky has at least 2 details (lines, stains, panels, clouds, signs).
+- Repeated items vary in size, colour or pose.
+- At least 3 depth planes with parallax or scale difference.
+
+**Motion:** at least 3 separate moving or flickering items per scene. Frames are never static.
+
+**Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the brief's palette and style rules. Never copy a known character, logo or brand.
+
+**Storyboard record:** per scene, a numbered item list per layer and a count line `L1 n / L2 n / L3 n / L4 n / total n`. A scene below the minimums fails 2b.
+
+## 2. Item craft: how each item is drawn
+
+A plain rectangle, circle or triangle standing in for an object is a fail.
+
+- **Parts:** small props 4+, medium items (furniture, signs, stalls, shopfronts) 8+, hero items and every person, animal and vehicle 15+.
+- **Silhouette:** the outline reads as the object even in solid black.
+- **Shading:** at least 3 tones (base, shadow, highlight) from the scene's light source, plus a contact shadow. Rim light under strong backlight.
+- **Identifying details:** handles, hinges, buttons, labels, seams, straps, tread, grain, cables.
+- **Wear:** dirt, rust, scratches, cracks, stains where the story calls for them. Vary between copies.
+- **People:** believable proportions, hands with fingers, clothes with folds, readable face and pose, secondary motion. Crowds vary in height, clothes, colour, pose.
+- **Animals:** correct anatomy from a real reference pose, believable gait, shadow.
+- **Vehicles:** curved panels, window reflection, wheels with tyre, rim and hub, lights, mirrors, plate, door seams.
+- **Buildings and plants:** window frames, doors, roofs, signs, vents; leaves of varied shapes, never a circle on a stick.
+- Style stays consistent across the film. Detail adds richness, it does not change style.
+
+## 3. Hero: the main subject of every scene
+
+The hero is the most detailed and best-looking thing in the frame. Never a stick figure, blob or stack of plain shapes. Stricter than rule 2.
+
+- **Record:** name the hero per scene in `storyboard.md` (scene no., hero, pose or action, expression or state). A recurring hero gets one character sheet in `00_brief/characters.md`: proportions, face, hair, skin or fur, outfit and colours, accessories, props, and how dirt, damage or mood change. Draw from the sheet every time.
+- **Parts:** 30+ for a person or animal (head, face with eyes, brows, nose, mouth, ears, hair in several masses, neck, shoulders, torso, arms, hands with fingers, legs, feet, clothes with collar, sleeves, folds, seams, pockets, belt, bag, props held correctly).
+- **Face:** readable emotion that fits the story beat.
+- **Acting:** the pose tells the beat at a glance; hands and body do something.
+- **Life:** breathing, blinks, weight shift, cloth, hair and prop motion in every frame the hero is on screen.
+- **Light:** 3+ tones, rim light, contact shadow. Strongest contrast and cleanest silhouette in the frame.
+- **Scale:** large enough to see detail at delivery size. For wide shots add a closer crop or clearer pose.
+
+## Checks (stage 6 before full render, and stage 9)
+
+1. One preview still per scene, plus 2-3 frames of the busiest scenes.
+2. Count items per layer against the storyboard list.
+3. Look for flat empty areas over 1/8 frame, untextured grey blocks, clutter hiding the subject, and text or label collisions (lower-thirds, route lines, signs, subtitles).
+4. Full-size crop of every hero, and at least 3 random items per scene. Ask: reads without a label? silhouette right? has its parts, shading, wear? Hero: stiff, flat, simplified, off the character sheet, or less detailed than its props means fail.
+5. Fail goes back to 2b (list, key parts, hero, sheet) or 6 (redraw). Note the fix in the storyboard.
+
+All checks apply to every scene, none are sampled.
