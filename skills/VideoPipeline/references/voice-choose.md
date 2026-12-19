@@ -18,7 +18,7 @@ Ask with a choice dialog, not a free-text question. Every option shows what it n
 **Step 2: details, depending on step 1.**
 - Google or ElevenLabs: ask how the key is provided. Options: "Already set as an environment variable (recommended)" or "I will paste it (this session only, never saved)"; the free-text field takes the pasted key. For ElevenLabs also ask the plan: paid or free.
 - Niwat: ask the route. "Azure AI Speech" (official; needs an Azure key and region; commercial use OK) or "edge-tts" (free; no key; test or personal use only).
-- VoxCPM2: ask the **voice character** in a dialog, then the final voice is locked by listening at stage 4:
+- VoxCPM2: ask the **voice character** in a dialog, then the final voice is locked by listening to three candidates right after this dialog:
 
   | Option | Character |
   |--------|-----------|

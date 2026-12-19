@@ -17,7 +17,7 @@ Read only when the voice is VoxCPM2.
 | Boy | `(A young boy, bright and curious voice)` |
 | Girl | `(A young girl, bright and cheerful voice)` |
 
-At stage 4, render 3 candidate clips of the same test line from that description, label them **A, B and C**, and send them to the user to listen. The user picks one. That clip becomes the reference for every line (Fault 1 below). Never clone a real person's voice, child or adult, without their consent.
+Right after the stage 0 choices (so the voice is locked before the long run), render 3 candidate clips of one generic Thai sentence from that description, label them **A, B and C**, and send them to the user to listen. The user picks one. That clip becomes the reference for every line (Fault 1 below). Never clone a real person's voice, child or adult, without their consent.
 
 **Fault 1: a different voice on every line.** Voice design makes a new person per call.
 - Pick the best clip, then clone it for all lines:
@@ -30,7 +30,7 @@ At stage 4, render 3 candidate clips of the same test line from that description
 - After generation, transcribe every clip with `biodatlab/whisper-th-small-combined` (transformers ASR pipeline, language th). Compare the first 2-3 words and the whole line with `reading.md`. Write the transcript to a UTF-8 file (the Windows console cp874 garbles Thai).
 - On a mismatch, regenerate 3-4 times (same text, a leading comma, a comma after the first word). Keep the one whose transcript matches best with no extra words at the end.
 - Check the final trimmed clip again, and the first 6 s of the final mp4.
-- The ASR is only a hint (it always misreads words such as "จิตเภท" and unit words). The user's ear decides: send the fixed line and wait for a yes before rebuilding.
+- The ASR is only a hint (it always misreads words such as "จิตเภท" and unit words). In run-to-the-end mode do not wait: keep clips whose transcript matches, regenerate mismatches up to 4 times, and list any line still doubtful under "Please spot-check". At a checkpoint, the user's ear decides: send the fixed line and wait for a yes before rebuilding.
 
 **Other**
 - Commas in `reading.md` give natural pauses; place them at the phrasing-rule boundaries.

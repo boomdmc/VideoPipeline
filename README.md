@@ -49,6 +49,19 @@ Claude works in a folder `work/<slug>/` with one sub-folder per stage and a `man
 - **Scene detail is never traded away.** Scene detail minimums apply to every scene on every run, including when saving tokens.
 - **Recheck mode.** Point the pipeline at an existing video and it reruns every gate from stage 1 and reports the earliest failing stage.
 
+## Running without constant approvals
+
+The pipeline asks all its questions at the start: voice and its details, sound source, build method and run mode. For VoxCPM2 it also renders three candidate voices (A, B, C) for you to pick. After that it runs to the end. It stops only for a gate that keeps failing, a licence or commercial-use block, a missing key or tool, and approvals A and B when the brief names an approver. Doubtful calls it would otherwise ask about (a VoxCPM2 line, a name's pronunciation, music mood) are listed under "Please spot-check" in the final report. If you prefer to hear or see certain steps, choose "pause at checkpoints" and name them.
+
+To keep shell prompts rare, the skill works only inside `work/<slug>/`, edits files with the Edit tool instead of shell heredocs, runs repeatable work through fixed commands, and never deletes files (it overwrites or writes a new name).
+
+The permission prompts you still see come from your own Claude Code setup and hooks, not from this skill. The skill never changes them. If you want fewer, these are your choices:
+
+1. Run `/fewer-permission-prompts`. It scans your past sessions and proposes an allowlist of common safe commands. Review it before accepting.
+2. Add narrow allow rules in `.claude/settings.json`, for example `"permissions": {"allow": ["Bash(ffmpeg:*)", "Bash(ffprobe:*)", "Bash(python skills/VideoPipeline/scripts/gate.py:*)"]}`. Keep them narrow: avoid blanket `python` or `rm` rules.
+3. Pick a permission mode that asks less in the app's mode picker, if you accept what that mode allows.
+4. Safety hooks, such as the gstack destructive-command guard that asks before deletes outside the session folder, are your own tools' safety nets. Keep them unless you are sure. This skill avoids triggering them.
+
 ## Scripted gates
 
 `scripts/gate.py` checks what a script can measure, so Claude does not need to read files or logs.

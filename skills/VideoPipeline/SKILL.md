@@ -11,14 +11,14 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 
 | # | Stage | Output | Gate (must pass) |
 |---|-------|--------|------------------|
-| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, approver, data class, licence plan, and three recorded choices, each from its own dialog: **voice** (`references/voice-choose.md`), **sound** (`references/sound.md`), **build method** (`references/build-method.md`). Each choice records its commercial-use status; never store a key. |
+| 0 | Brief (บรีฟ) | `00_brief/brief.md` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, approver, data class, licence plan, and four recorded choices, asked together up front: **voice** (`references/voice-choose.md`), **sound** (`references/sound.md`), **build method** (`references/build-method.md`), **run mode** (see Run mode). The first three record their commercial-use status; never store a key. |
 | 1 | Facts (ข่าว) | `01_news/facts.md` | Each fact has id, source URL, date. Internal claims also have an owner sign-off. Key facts have 2+ sources. |
 | 2 | Script (บท) | `02_script/script.md` | Numbered lines, each cites fact id(s). No claim without an id. Fits runtime. **Approval A** (brand/legal) if the brief names an approver. |
 | 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.json` | One entry per scene: visual and camera, on-screen elements, hero, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers**, script line no., voice tone, duration, SFX/music. Counts come from the lists, not from memory. Every script line is in exactly one scene. A scene below the minimums in "Scene detail" below fails this gate. This file is the single source of truth: scene code reads its items from it, so items are never written twice. Fields: `references/formats.md`. Rules: `references/scene-rules.md`. |
 | 3 | Reading (คำอ่าน) | `03_reading/reading.md` | No digits, Latin letters or abbreviations. Numbers, years (พ.ศ.), %, acronyms, names written as Thai spoken form. Brand and product names follow the pronunciation list in the brief. |
-| 4 | Voice (เสียง) | `04_voice/line_NN.wav` + `durations.json` | One clip per line, tone taken from the storyboard tone column (prompt or tag per provider). One voice for the whole video. 1-line test approved before the batch. VoxCPM2: every clip ASR-checked for a swallowed first word. Other non-Google/ElevenLabs voices: phrases split and joined per the phrasing rule. Silence trimmed, 30-50 ms fade-out per clip. No clipping, no silence over 1.5 s, no click or breath at joins. Names and numbers spot-checked. Provider rules: `references/voice-phrasing.md` or `references/voxcpm2.md`, only the one that matches the chosen voice. |
+| 4 | Voice (เสียง) | `04_voice/line_NN.wav` + `durations.json` | One clip per line, tone taken from the storyboard tone column (prompt or tag per provider). One voice for the whole video. 1-line test passes before the batch (checked by the user at a checkpoint, otherwise by ASR and `gate.py`). VoxCPM2: every clip ASR-checked for a swallowed first word. Other non-Google/ElevenLabs voices: phrases split and joined per the phrasing rule. Silence trimmed, 30-50 ms fade-out per clip. No clipping, no silence over 1.5 s, no click or breath at joins. Names and numbers spot-checked. Provider rules: `references/voice-phrasing.md` or `references/voxcpm2.md`, only the one that matches the chosen voice. |
 | 5 | Map (แผนที่) | `05_map/*.png` | Only places named in the script. Thai labels match script spelling. |
-| 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the engine chosen in the brief, to the storyboard and `references/scene-rules.md`. Every scene's preview fully checked here, before full render (the one place craft, hero and detail are judged). **Approval B**: rough cut approved before full render. Same size, fps and encoder for all scenes, so they join with concat `-c copy`. |
+| 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the engine chosen in the brief, to the storyboard and `references/scene-rules.md`. Every scene's preview fully checked here, before full render (the one place craft, hero and detail are judged). **Approval B** (only when the brief names an approver): rough cut approved before full render. Same size, fps and encoder for all scenes, so they join with concat `-c copy`. |
 | 7 | Sub (ซับ) | `07_sub/subs.srt` | Text from the script, not the reading text. Max 2 lines, about 42 chars each. No overlap. Timing matches voice. Sane Thai word breaks. |
 | 7b | Sound (เสียงประกอบ) | `07_sound/cues.json` + audio files | Every scene has background music or ambience. Every SFX cue names a scene and a time inside it. Every file exists, covers its scenes (or loops), has a source, and is listed in `licence.md`. Music mood matches the storyboard tone. Rules: `references/sound.md`. |
 | 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + ambience + SFX from stage 7b. Voice stays clearly on top. -14 LUFS (ffmpeg loudnorm), true peak under -1 dB. No clipping. |
@@ -45,6 +45,22 @@ Every scene is packed with scene elements (ประกอบฉาก) so the p
 | 4 Foreground and effects (dust, smoke, sparks, light shafts) | 5 |
 
 Total at least 26 per scene; establishing and wide scenes at least 40. Close-ups may drop layers 1-2 to 3 each. At least 3 moving items per scene. No flat empty area over 1/8 of the frame. Every item drawn with real parts, shading and wear, and every hero drawn to the hero rule. Details, counts and checks: `references/scene-rules.md`.
+
+## Run mode (one round of questions, then no stops)
+
+Ask every choice at stage 0 together, in as few dialogs as possible: voice and its details, sound, build method, run mode. For VoxCPM2, also render the A/B/C candidate clips here (one generic Thai sentence), so the voice is locked before the long run.
+
+- **Run to the end (default):** after stage 0, run stages 1-10 with no questions. Stop only for a gate that still fails after two fixes, a commercial-use or licence block, a missing key or tool, or a planned approval. Judgement calls the user would have made (VoxCPM2 line check, name pronunciation, mood fit) are settled by `gate.py` and ASR, and listed under "Please spot-check" in the final report with file names.
+- **Pause at checkpoints:** the user names steps to hear or see (voice test, storyboard, rough cut). Ask only there.
+- **Approvals A and B** exist only when the brief names an approver, because a person must sign off. They are then the only planned stops.
+
+Shell habits that keep permission prompts rare (they also avoid tripping destructive-command guards):
+- Work only inside `work/<slug>/`, with relative paths. Never `cd` elsewhere or touch files outside it.
+- Edit files with the Edit and Write tools, not shell heredocs.
+- Run repeatable work through fixed commands (`scripts/gate.py`, the engine's render command).
+- Never delete. Re-render by overwriting (`ffmpeg -y`) or writing a new file name; never `rm`, and never delete through a variable.
+- One command per step; no chained `cd ... && ...`.
+- Permission prompts and hooks belong to the user's own setup. The skill never changes them (README: "Running without constant approvals").
 
 ## Setup
 
