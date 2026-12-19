@@ -104,10 +104,10 @@ At the start, Claude shows a choice dialog for the voice. Each option says what 
 |---|---|---|
 | Google TTS (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service (confirm the current terms) |
 | ElevenLabs | API key | Paid plans only. The free plan is non-commercial and requires credit in the title |
-| Niwat (th-TH-NiwatNeural) | Azure AI Speech key and region, or the free edge-tts route | Only through Azure AI Speech. The free edge-tts route has no official commercial terms: test or personal use only |
-| VoxCPM2 (local) | Nothing, runs on your PC | Yes (Apache-2.0). Label the narration as AI-made, and clone only a voice you may use |
+| Niwat (male voice, th-TH-NiwatNeural) | Azure AI Speech key and region, or the free edge-tts route | Only through Azure AI Speech. The free edge-tts route has no official commercial terms: test or personal use only |
+| VoxCPM2 (local) | Nothing, runs on your PC. After choosing it you pick a voice character: A adult man, B adult woman, C boy or D girl | Yes (Apache-2.0). Label the narration as AI-made, and clone only a voice you may use |
 
-API keys are read from environment variables (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`) and are never written to a file. If a key is pasted into the chat, it is used for that session only. If the video is for business and the chosen route is non-commercial, the pipeline stops and asks you to switch or accept the risk. Voices that do not handle long text well (Niwat and other local models) get hand-split phrases with set pauses; VoxCPM2 clones one voice for all lines and checks every clip for a swallowed first word. Terms change, so confirm them before publishing. See [`references/voice-choose.md`](skills/VideoPipeline/references/voice-choose.md).
+API keys are read from environment variables (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`) and are never written to a file. If a key is pasted into the chat, it is used for that session only. If the video is for business and the chosen route is non-commercial, the pipeline stops and asks you to switch or accept the risk. Voices that do not handle long text well (Niwat and other local models) get hand-split phrases with set pauses; For VoxCPM2, Claude renders three candidate clips (A, B, C) of your chosen character for you to listen to; the one you pick is cloned for all lines, and every clip is checked for a swallowed first word. Terms change, so confirm them before publishing. See [`references/voice-choose.md`](skills/VideoPipeline/references/voice-choose.md).
 
 ## Install
 

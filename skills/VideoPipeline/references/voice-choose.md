@@ -12,17 +12,26 @@ Ask with a choice dialog, not a free-text question. Every option shows what it n
 |--------|-------|----------------|
 | Google TTS (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service. Confirm the current Google Cloud terms (not checked in detail). Thai (th-TH) is supported by Chirp 3 HD. |
 | ElevenLabs | API key | **Paid plans only.** The free plan has no commercial licence, and published free-plan audio must credit "elevenlabs.io" in the title. |
-| Niwat (th-TH-NiwatNeural) | Route chosen in step 2 | **Only through Azure AI Speech.** The free edge-tts route has no official commercial terms, so treat it as test or personal use only. |
+| Niwat (male voice, th-TH-NiwatNeural) | Route chosen in step 2 | **Only through Azure AI Speech.** The free edge-tts route has no official commercial terms, so treat it as test or personal use only. |
 | VoxCPM2 (local) | Nothing: no key, runs on your own PC (slow on CPU) | **Yes.** Apache-2.0, free for commercial use. Label the narration as AI-made. Clone only a voice you have the right to use. |
 
 **Step 2: details, depending on step 1.**
 - Google or ElevenLabs: ask how the key is provided. Options: "Already set as an environment variable (recommended)" or "I will paste it (this session only, never saved)"; the free-text field takes the pasted key. For ElevenLabs also ask the plan: paid or free.
 - Niwat: ask the route. "Azure AI Speech" (official; needs an Azure key and region; commercial use OK) or "edge-tts" (free; no key; test or personal use only).
-- VoxCPM2: no extra step. The reference voice is picked at stage 4 by listening.
+- VoxCPM2: ask the **voice character** in a dialog, then the final voice is locked by listening at stage 4:
+
+  | Option | Character |
+  |--------|-----------|
+  | A | Adult man |
+  | B | Adult woman |
+  | C | Boy |
+  | D | Girl |
+
+  Fit the character to the topic and audience (a child voice rarely suits serious news). Details and the A/B/C listening pick: `voxcpm2.md`.
 
 **Step 3: commercial check.** If the video is for business use (the brief names a KPI or campaign) and the chosen route is non-commercial or unconfirmed, stop and say so. The user may switch voice, or knowingly accept the risk; record which.
 
-**Record in `brief.md`:** provider, route, plan, key source (the variable name only) and commercial status (OK, NOT OK or unconfirmed). Never the key itself.
+**Record in `brief.md`:** provider, route, plan, voice character (VoxCPM2), key source (the variable name only) and commercial status (OK, NOT OK or unconfirmed). Never the key itself.
 
 ## API keys
 

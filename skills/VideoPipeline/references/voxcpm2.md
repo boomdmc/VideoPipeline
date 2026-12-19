@@ -8,6 +8,17 @@ Read only when the voice is VoxCPM2.
 - Then `pip install voxcpm soundfile`.
 - Model load about 3 min. About 7 s compute per 1 s of audio on an Intel iGPU PC with 16 GB RAM (8 lines in 8-10 min). Run in the background.
 
+**Picking the voice.** Stage 0 gives a character (A adult man, B adult woman, C boy, D girl). Turn it into a voice-design description in parentheses in front of the text, as VoxCPM2's voice design expects. Starting points, adjust by ear:
+
+| Character | Description to use |
+|-----------|--------------------|
+| Adult man | `(A middle-aged man, calm and clear news-anchor voice)` |
+| Adult woman | `(A woman in her thirties, warm and clear news-anchor voice)` |
+| Boy | `(A young boy, bright and curious voice)` |
+| Girl | `(A young girl, bright and cheerful voice)` |
+
+At stage 4, render 3 candidate clips of the same test line from that description, label them **A, B and C**, and send them to the user to listen. The user picks one. That clip becomes the reference for every line (Fault 1 below). Never clone a real person's voice, child or adult, without their consent.
+
 **Fault 1: a different voice on every line.** Voice design makes a new person per call.
 - Pick the best clip, then clone it for all lines:
   `model.generate(text=..., prompt_wav_path=ref, prompt_text=<exactly what the ref says>, reference_wav_path=ref, cfg_value=2.0, inference_timesteps=10)`
