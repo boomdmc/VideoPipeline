@@ -14,6 +14,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 | `licence.md` | Free text, but every sound file name must appear in it. |
 | `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue, 44 display chars per line (Thai vowel and tone marks are not counted). |
 | `08_mix/final.mp4` | Loudness -14 LUFS (+-1), true peak under -1 dB. |
+| `08_mix/stems/voice.wav`, `sfx.wav` | Optional but expected: pre-master stems. The SFX peak must be at least 3 dB under the voice peak. |
 
 ## storyboard.json
 
@@ -34,11 +35,13 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 ## cues.json
 
 ```json
-{"music":    [{"file": "bed_main.wav", "from_scene": 1, "to_scene": 4, "mood": "tense", "source": "generated in code", "loop": false}],
+{"sfx_gain": 0.6,
+ "music":    [{"file": "bed_main.wav", "from_scene": 1, "to_scene": 4, "mood": "tense", "source": "generated in code", "loop": false}],
  "ambience": [{"scene": 2, "file": "street.wav", "source": "own recording"}],
  "sfx":      [{"scene": 3, "at": 1.2, "file": "door_slam.wav", "vol_db": -6, "source": "licensed library"}]}
 ```
 
+- `sfx_gain` (optional, default 0.6) scales every sound effect: 0.6 means 40% lower amplitude. It must be above 0 and at most 1.
 - Every scene must be covered by a music range or an ambience entry.
 - `at` is seconds from the start of that scene and must fall inside the scene. `vol_db` is optional.
 - Music shorter than its scenes fails unless `"loop": true`.

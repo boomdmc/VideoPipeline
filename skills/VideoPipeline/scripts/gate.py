@@ -21,6 +21,7 @@ MIN = {  # scene detail minimums per layer (from references/scene-rules.md)
     "wide": {"far": 5, "mid": 8, "near": 8, "fx": 5, "total": 40},
     "closeup": {"far": 3, "mid": 3, "near": 6, "fx": 5, "total": 0},
 }
+SFX_BELOW_VOICE_DB = 3.0  # default: SFX stem peak must sit at least this far under the voice stem peak
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
 results = []
 
@@ -268,6 +269,9 @@ def sound(w, scenes):
             bad.append(f"{label} {f} not in licence.md")
         return path
 
+    gain = cues.get("sfx_gain", 0.6)
+    if not isinstance(gain, (int, float)) or not 0 < gain <= 1:
+        bad.append(f"sfx_gain {gain!r} must be a number above 0 and at most 1 (default 0.6)")
     for m in cues.get("music", []):
         a, b = m.get("from_scene"), m.get("to_scene")
         if a not in sdur or b not in sdur or a > b:
@@ -298,6 +302,11 @@ def sound(w, scenes):
     report("sound", bad, f"{len(cues.get('music', []))} music, {len(cues.get('ambience', []))} ambience, {len(cues.get('sfx', []))} sfx cues; every scene covered, all files licensed (ducking and balance: listen)")
 
 
+def stem_peak(path):
+    m = re.search(r"max_volume:\s*(-?[\d.]+) dB", run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"]))
+    return float(m.group(1)) if m else None
+
+
 # ---------- stage 8: mix ----------
 def mix(w):
     p = w / "08_mix/final.mp4"
@@ -312,7 +321,19 @@ def mix(w):
         bad.append(f"loudness {i:.1f} LUFS, target -14 +-1")
     if tp > -1.0:
         bad.append(f"true peak {tp:.1f} dB, must be under -1")
-    report("mix", bad, f"{i:.1f} LUFS, peak {tp:.1f} dB")
+    msg = f"{i:.1f} LUFS, peak {tp:.1f} dB"
+    st = w / "08_mix/stems"
+    if (st / "voice.wav").exists() and (st / "sfx.wav").exists():
+        pv, ps = stem_peak(st / "voice.wav"), stem_peak(st / "sfx.wav")
+        if pv is None or ps is None:
+            bad.append("could not measure stem peaks")
+        elif ps > pv - SFX_BELOW_VOICE_DB:
+            bad.append(f"SFX peak {ps:.1f} dB is not {SFX_BELOW_VOICE_DB:.0f} dB under voice peak {pv:.1f} dB: lower sfx_gain")
+        else:
+            msg += f", SFX {pv - ps:.1f} dB under voice"
+    else:
+        msg += " (no stems in 08_mix/stems: SFX level vs voice not checked)"
+    report("mix", bad, msg)
 
 
 # ---------- helpers: flat area, contact sheet ----------

@@ -94,7 +94,7 @@ Sound has three layers: **background music** (instrumental, matching the story's
 | Free-library tracks | Depends on each track: some need credit or forbid commercial use |
 | AI music or sound generator | Depends on the service and plan; free plans can be non-commercial |
 
-Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The mix ducks music under the voice and checks loudness at -14 LUFS. Details are in [`references/sound.md`](skills/VideoPipeline/references/sound.md).
+Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The mix ducks music under the voice and checks loudness at -14 LUFS. Sound effects are mixed at `sfx_gain` 0.6 by default (40% lower than the file as supplied), and when stems are written, `gate.py mix` checks that the effects peak at least 3 dB under the voice. Change `sfx_gain` in `cues.json` if you want them quieter or louder. Details are in [`references/sound.md`](skills/VideoPipeline/references/sound.md).
 
 ## Choosing how to build the scenes
 

@@ -46,6 +46,8 @@ Voice durations are known by now, so timing is fixed. Write `07_sound/cues.json`
   ffmpeg -i voice.wav -i music.wav -filter_complex "[0]asplit=2[v1][v2];[1][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];[duck][v2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5[out]" -map "[out]" mix.wav
   ```
 
-- Mix SFX at the cue times and levels (`vol_db`) from `cues.json`.
+- **SFX level:** mix every SFX at `sfx_gain` (default **0.6**: 40% lower in amplitude, about -4.4 dB, than the file as supplied) times its own `vol_db`. Lower it if the stem check below fails. Raise it only on purpose.
+- **Stems:** before the final master, write `08_mix/stems/voice.wav`, `music.wav`, `ambience.wav` and `sfx.wav` at the same gains as in the mix. `gate.py mix` then checks that the SFX peak is at least 3 dB under the voice peak (a default). The voice must stay clearly on top.
+- Place SFX at the cue times from `cues.json`.
 - Final loudness -14 LUFS with true peak under -1 dB, checked by `gate.py mix`.
 - Listen to the start and end of every scene cut: no clipped word endings, no sound that stops abruptly.

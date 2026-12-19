@@ -21,7 +21,7 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 | 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the engine chosen in the brief, to the storyboard and `references/scene-rules.md`. Every scene's preview fully checked here, before full render (the one place craft, hero and detail are judged). **Approval B** (only when the brief names an approver): rough cut approved before full render. Same size, fps and encoder for all scenes, so they join with concat `-c copy`. |
 | 7 | Sub (ซับ) | `07_sub/subs.srt` | Text from the script, not the reading text. Max 2 lines, about 42 chars each. No overlap. Timing matches voice. Sane Thai word breaks. |
 | 7b | Sound (เสียงประกอบ) | `07_sound/cues.json` + audio files | Every scene has background music or ambience. Every SFX cue names a scene and a time inside it. Every file exists, covers its scenes (or loops), has a source, and is listed in `licence.md`. Music mood matches the storyboard tone. Rules: `references/sound.md`. |
-| 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + ambience + SFX from stage 7b. Voice stays clearly on top. -14 LUFS (ffmpeg loudnorm), true peak under -1 dB. No clipping. |
+| 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + ambience + SFX from stage 7b. Voice stays clearly on top: SFX at `sfx_gain` 0.6 and, from the stems, at least 3 dB under the voice peak. -14 LUFS (ffmpeg loudnorm), true peak under -1 dB. No clipping. |
 | 9 | QA | `09_qa/qa_report.md` | Checklist below. |
 | 10 | Publish | `10_publish/publish.md` | Title, description, thumbnail, SRT, UTM links, AI-voice disclosure, licence log complete. |
 
