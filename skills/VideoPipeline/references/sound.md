@@ -42,6 +42,7 @@ At 2b give each scene its music mood, ambience and the SFX its moving items make
   ffmpeg -i voice.wav -i music.wav -filter_complex "[0]asplit=2[v1][v2];[1][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];[duck][v2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5[out]" -map "[out]" mix.wav
   ```
 
-- **SFX level:** every SFX at `sfx_gain` (default **0.6**: 40% lower amplitude, about -4.4 dB) times its own `vol_db`. Lower it if the stem check fails; raise it only on purpose.
-- **Stems:** before the master write `08_mix/stems/voice.wav`, `music.wav`, `ambience.wav`, `sfx.wav` at the mix's gains. `gate.py mix` checks the SFX peak is 3 dB or more under the voice peak.
+- **Levels are by loudness, not peak.** A short SFX can peak under the voice and still sound as loud, and it masks words. While speech plays (0.4 s RMS windows), SFX must sit at least 10 dB under the voice and music and ambience at least 15 dB under it.
+- **SFX gain:** `sfx_gain` times each cue's `vol_db` is only a start. Mix, run `gate.py mix`, and apply the "lower sfx by at least N dB" it prints (generated effects often need -15 dB or more beyond the default 0.6). Rerun until it passes.
+- **Stems:** before the master write `08_mix/stems/voice.wav`, `sfx.wav`, and `music.wav` and `ambience.wav` if used, at the mix's gains. `gate.py mix` fails without `voice.wav` and `sfx.wav`.
 - Final -14 LUFS, true peak under -1 dB (`gate.py mix`). Listen to the start and end of every scene cut: no clipped word endings, no abrupt sound stops.

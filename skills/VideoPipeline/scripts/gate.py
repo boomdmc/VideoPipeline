@@ -33,7 +33,11 @@ CONTRAST_MIN, CONTRAST_LARGE = 4.5, 3.0  # WCAG ratios for normal and large text
 LANGS = {"th": "th", "thai": "th", "en": "en", "english": "en", "zh": "zh", "chinese": "zh", "mandarin": "zh"}
 SUB_MAX = {"th": 44, "en": 42, "zh": 18}  # subtitle display characters per line, by language
 SCRIPT_CLASS = {"th": r"[\u0e00-\u0e7f]", "en": r"[A-Za-z]", "zh": r"[\u4e00-\u9fff]"}
-SFX_BELOW_VOICE_DB = 3.0  # default: SFX stem peak must sit at least this far under the voice stem peak
+SFX_BELOW_VOICE_DB = 10.0  # while speech plays, SFX loudness (0.4 s RMS) must sit this far under the voice
+BED_BELOW_VOICE_DB = 15.0  # same for music and ambience
+STEM_MIN_VOICE_DB = -50.0  # a 0.4 s window counts as speech above this RMS (dBFS)
+TAIL_BELOW_BODY_DB = 18.0  # last 100 ms of a voice clip must be this far under its speech level
+ASR_EXTRA_TAIL_CHARS = 3   # letters allowed after the reading text's last words in the ASR transcript
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
 results = []
 
@@ -216,6 +220,36 @@ def reading(w, lines):
 
 
 # ---------- stage 4: voice ----------
+def read_reading(w):
+    """{line no: spoken text without separators} from 03_reading/reading.md (per line `NN:` or per phrase `NN.P:`)."""
+    f = w / "03_reading/reading.md"
+    res = {}
+    if f.exists():
+        for l in f.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"\s*(\d+)(?:\.\d+)?\s*:\s*(.*?)\s*(?:\|.*)?$", l)
+            if m and not l.lstrip().startswith("#"):
+                res[int(m.group(1))] = res.get(int(m.group(1)), "") + m.group(2)
+    return res
+
+
+def letters(s):
+    return re.sub(r"[^\w]|[\d_]", "", s)
+
+
+def asr_tail(ref, asr):
+    """Extra or missing words at the end of a clip. ASR often writes numbers as digits, so only the last letters are compared."""
+    r, a = letters(ref), letters(asr)
+    for k in (6, 4, 3):
+        suf = r[-k:]
+        if len(suf) < k:
+            continue
+        i = a.rfind(suf)
+        if i >= 0:
+            extra = len(a) - (i + k)
+            return f"has {extra} extra letters after the last words (stray sound or hallucinated words): regenerate or trim" if extra > ASR_EXTRA_TAIL_CHARS else None
+    return "ending not found in the ASR transcript (last words cut off or misread): listen and regenerate"
+
+
 def voice(w, lines):
     d = json.loads((w / "04_voice/durations.json").read_text(encoding="utf-8"))
     dur = {int(k): float(v) for k, v in d.items()}
@@ -236,7 +270,30 @@ def voice(w, lines):
             bad.append(f"line {n} duration {real:.2f} vs json {dur[n]:.2f}")
         if n not in dur:
             bad.append(f"line {n} not in durations.json")
-    report("voice", bad, f"{len(dur)} clips ok (listen to joins and names by hand)")
+        a = pcm(p)
+        if len(a) > 4800:
+            import math
+            body = 20 * math.log10(max(math.sqrt(sum(x * x for x in a) / len(a)) / 32768, 1e-9))
+            k = 1600  # last 100 ms at 16 kHz
+            tail = 20 * math.log10(max(math.sqrt(sum(x * x for x in a[-k:]) / k) / 32768, 1e-9))
+            if tail > body - TAIL_BELOW_BODY_DB:
+                bad.append(f"line {n} ends while speech is still loud (last 100 ms is {body - tail:.0f} dB under speech, needs {TAIL_BELOW_BODY_DB:.0f}): "
+                           "word cut off, keep a 150 ms natural tail")
+    asr = w / "04_voice/asr.json"
+    ref = read_reading(w)
+    if asr.exists():
+        tr = json.loads(asr.read_text(encoding="utf-8"))
+        for n in sorted(ref):
+            key = f"{n:02d}"
+            if key not in tr and str(n) not in tr:
+                bad.append(f"line {n} has no ASR transcript")
+                continue
+            msg = asr_tail(ref[n], tr.get(key, tr.get(str(n))))
+            if msg:
+                bad.append(f"line {n} {msg}")
+    else:
+        bad.append("04_voice/asr.json missing: transcribe every clip and save {\"01\": \"text\", ...} (checks extra or missing words at line ends)")
+    report("voice", bad, f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)")
     return dur
 
 
@@ -380,6 +437,49 @@ def sound(w, scenes):
     report("sound", bad, f"{len(cues.get('music', []))} music, {len(cues.get('ambience', []))} ambience, {len(cues.get('sfx', []))} sfx cues; every scene covered, all files licensed (ducking and balance: listen)")
 
 
+def pcm(path, sr=16000):
+    """Mono 16-bit samples as an array('h') via ffmpeg (stdlib only)."""
+    from array import array
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", str(sr), "-f", "s16le", "-"],
+                       capture_output=True)
+    a = array("h")
+    a.frombytes(r.stdout[: len(r.stdout) // 2 * 2])
+    return a
+
+
+def win_db(a, sr=16000, win=0.4):
+    """RMS in dBFS per window."""
+    import math
+    n = int(sr * win)
+    res = []
+    for i in range(0, len(a) - n + 1, n):
+        s = sum(x * x for x in a[i:i + n]) / n
+        res.append(20 * math.log10(max(math.sqrt(s) / 32768, 1e-9)))
+    return res
+
+
+def stem_levels(st):
+    """Compare each non-voice stem to the voice, in windows where speech plays. Returns (problems, summary)."""
+    v = win_db(pcm(st / "voice.wav"))
+    bad, parts = [], []
+    for name, limit in (("sfx", SFX_BELOW_VOICE_DB), ("music", BED_BELOW_VOICE_DB), ("ambience", BED_BELOW_VOICE_DB)):
+        f = st / f"{name}.wav"
+        if not f.exists():
+            if name == "sfx":
+                bad.append("08_mix/stems/sfx.wav missing")
+            continue
+        s = win_db(pcm(f))
+        n = min(len(v), len(s))
+        over = [(i, s[i] - v[i]) for i in range(n) if v[i] > STEM_MIN_VOICE_DB and s[i] > -60 and s[i] - v[i] > -limit]
+        worst = max((d for _, d in over), default=-99.0)
+        if over:
+            need = worst + limit
+            bad.append(f"{name} is within {limit:.0f} dB of the voice in {len(over)} speech windows "
+                       f"(first at {over[0][0] * 0.4:.1f}s, worst {worst:+.1f} dB): lower {name} by at least {need:.0f} dB or duck it harder")
+        parts.append(f"{name} ok")
+    return bad, ", ".join(parts)
+
+
 def stem_peak(path):
     m = re.search(r"max_volume:\s*(-?[\d.]+) dB", run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"]))
     return float(m.group(1)) if m else None
@@ -401,16 +501,12 @@ def mix(w):
         bad.append(f"true peak {tp:.1f} dB, must be under -1")
     msg = f"{i:.1f} LUFS, peak {tp:.1f} dB"
     st = w / "08_mix/stems"
-    if (st / "voice.wav").exists() and (st / "sfx.wav").exists():
-        pv, ps = stem_peak(st / "voice.wav"), stem_peak(st / "sfx.wav")
-        if pv is None or ps is None:
-            bad.append("could not measure stem peaks")
-        elif ps > pv - SFX_BELOW_VOICE_DB:
-            bad.append(f"SFX peak {ps:.1f} dB is not {SFX_BELOW_VOICE_DB:.0f} dB under voice peak {pv:.1f} dB: lower sfx_gain")
-        else:
-            msg += f", SFX {pv - ps:.1f} dB under voice"
+    if (st / "voice.wav").exists():
+        b2, parts = stem_levels(st)
+        bad += b2
+        msg += f"; under speech: {parts}" if parts else ""
     else:
-        msg += " (no stems in 08_mix/stems: SFX level vs voice not checked)"
+        bad.append("08_mix/stems/voice.wav missing: write the stems (voice, sfx, music, ambience) so levels can be checked")
     report("mix", bad, msg)
 
 
