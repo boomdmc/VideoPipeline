@@ -1,1 +1,4 @@
-{"name": "VideoPipeline", "description": "Thai news and marketing video pipeline (brief to publish: facts, script, storyboard, reading, voice, map, scene, sub, mix, QA) with a pass/fail gate at each stage. Use to produce a video or audit its flow."}
+{
+  "name": "VideoPipeline",
+  "description": "Gated pipeline for news and marketing videos in English, Thai or Chinese: brief, facts, script, storyboard, voice, scenes, sound, mix, QA and publish, with a scripted pass/fail gate at each stage. Use to produce a video or audit its flow."
+}

@@ -2,6 +2,8 @@
 """Scripted gates for news-video-pipeline. Prints one short line per check.
 
   python gate.py <workdir> [stage ...]     stages: facts script board look reading voice scene sub sound mix approvals publish
+                                           (numbers work too: 1 2 2b 3 4 6 7 7b 8 10). Name a stage to rerun it alone: it reads its inputs from the files.
+                                           A named stage whose output is missing FAILS; with no stage named, missing outputs are skipped.
   python gate.py status <workdir>      which stage outputs exist and the next stage to do (resume after a stop; no gate run)
   python gate.py flat <image> [--grid 16x9] [--std 6]     flat empty area (>= 1/8 frame) in a still
   python gate.py sheet <video> <outdir> [--every 2] [--cols 3] [--rows 3] [--width 480]   contact sheets
@@ -13,7 +15,7 @@ Optional brief lines `runtime: <seconds>` and `format: <W>x<H>@<fps>` make the s
 Needs python 3.9+ and ffmpeg/ffprobe on PATH. `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy.
 Exit code 1 if any check fails. Prints line numbers, never Thai text (Windows console safe).
 """
-import json, re, subprocess, sys
+import io, json, re, subprocess, sys
 from pathlib import Path
 
 try:
@@ -103,10 +105,11 @@ def facts(w):
         if not m:
             continue
         ids.add(m.group(1))
-        if not re.search(r"https?://", l):
+        cols = [c.strip() for c in l.strip().strip("|").split("|")]
+        if not re.search(r"https?://", cols[2] if len(cols) > 2 else l):
             bad.append(f"{m.group(1)} no url")
-        if not re.search(r"\d{4}", l.split("|", 2)[-1] if l.count("|") >= 2 else l):
-            bad.append(f"{m.group(1)} no date")
+        if not (len(cols) > 3 and re.search(r"\d{4}", cols[3])):
+            bad.append(f"{m.group(1)} no date in column 4")
     if not ids:
         bad.append("no fact rows (format: F1 | fact | url | date)")
     report("facts", bad, f"{len(ids)} facts (2+ sources for key facts: check by hand)")
@@ -276,9 +279,14 @@ def voice(w, lines):
         a = pcm(p)
         if len(a) > 4800:
             import math
-            body = 20 * math.log10(max(math.sqrt(sum(x * x for x in a) / len(a)) / 32768, 1e-9))
             k = 1600  # last 100 ms at 16 kHz
-            tail = 20 * math.log10(max(math.sqrt(sum(x * x for x in a[-k:]) / k) / 32768, 1e-9))
+            ends = len(a)
+            while ends > 4800 and abs(a[ends - 1]) <= 2:
+                ends -= 1
+            if len(a) - ends < 800:  # under 50 ms of exact zeros is a normal fade, not a pause padded after the line (pause column)
+                ends = len(a)
+            body = 20 * math.log10(max(math.sqrt(sum(x * x for x in a[:ends]) / ends) / 32768, 1e-9))
+            tail = 20 * math.log10(max(math.sqrt(sum(x * x for x in a[ends - k:ends]) / k) / 32768, 1e-9))
             if tail > body - TAIL_BELOW_BODY_DB:
                 bad.append(f"line {n} ends while speech is still loud (last 100 ms is {body - tail:.0f} dB under speech, needs {TAIL_BELOW_BODY_DB:.0f}): "
                            "word cut off, keep a 150 ms natural tail")
@@ -301,6 +309,15 @@ def voice(w, lines):
                 bad.append(f"line {n} {msg}")
     else:
         bad.append("04_voice/asr.json missing: transcribe every clip and save {\"01\": \"text\", ...} (checks extra or missing words at line ends)")
+    rt = brief_val(w, "runtime")
+    if rt:
+        mm = re.match(r"(\d+(?:\.\d+)?)", rt)
+        if not mm:
+            bad.append(f"brief runtime '{rt}' must start with seconds, like 60")
+        else:
+            total, goal = sum(dur.values()), float(mm.group(1))
+            if abs(total - goal) > 0.15 * goal:
+                bad.append(f"total voice length {total:.0f}s is not within 15% of runtime {goal:g}s: fix the script length now, before drawing scenes")
     report("voice", bad, f"{len(dur)} clips ok, ends checked, ASR skipped ({skipped}): listen to every line end" if skipped
            else f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)")
     return dur
@@ -338,16 +355,6 @@ def scene(w, scenes, dur):
                 if (fw, fh) != (int(m.group(1)), int(m.group(2))) or abs(fps - float(m.group(3))) > 0.05:
                     bad.append(f"scene {no} is {fw}x{fh}@{fps:g}, brief says {want}")
                     break
-    rt = brief_val(w, "runtime")
-    if rt:
-        mm = re.match(r"(\d+(?:\.\d+)?)", rt)
-        if not mm:
-            bad.append(f"brief runtime '{rt}' must start with seconds, like 60")
-        else:
-            total = sum(sum(dur.get(n, 0) for n in s.get("lines", [])) for s in scenes)
-            goal = float(mm.group(1))
-            if abs(total - goal) > 0.15 * goal:
-                bad.append(f"total voice length {total:.0f}s is not within 15% of runtime {goal:g}s")
     report("scene", bad, f"{len(scenes)} scenes match voice length, one format")
 
 
@@ -730,7 +737,7 @@ def style_card(w):
 def characters(w):
     p = w / "00_brief/characters.json"
     if not p.exists():
-        return {}, ["00_brief/characters.json missing (character sheet: references/look.md)"]
+        return {}, []  # allowed when no hero recurs; look() checks that
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
     except ValueError as e:
@@ -773,6 +780,15 @@ def look(w, scenes):
             d = json.loads(sp.read_text(encoding="utf-8"))
             scenes = d["scenes"] if isinstance(d, dict) else d
     rule = style.get("text_on_screen") if style else None
+    if not (w / "00_brief/characters.json").exists():
+        seen = {}
+        for s in scenes:
+            h = str(s.get("hero", "")).strip().lower()
+            if h:
+                seen[h] = seen.get(h, 0) + 1
+        rec = sorted(h for h, n in seen.items() if n > 1)
+        if rec:
+            bad.append(f"hero '{rec[0]}' recurs in {seen[rec[0]]} scenes but 00_brief/characters.json is missing (references/look.md, character sheet)")
     for s in scenes:
         no = s.get("no")
         if not str(s.get("acting", "")).strip():
@@ -887,6 +903,17 @@ def status(w):
     print(f"NEXT: {nxt or 'none, all outputs exist (run the gates, then stage 9 and 10 checks)'}")
 
 
+def quiet(fn, *a):
+    """Run a check for its return value only: no printing, no pass/fail recorded."""
+    n, old = len(results), sys.stdout
+    sys.stdout = io.StringIO()
+    try:
+        return fn(*a)
+    finally:
+        sys.stdout = old
+        del results[n:]
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -908,35 +935,68 @@ def main(argv):
     else:
         w = Path(argv[1])
         order = ["facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix", "approvals", "publish"]
-        want = argv[2:] or order
-        need = {"facts": "01_news/facts.md", "script": "02_script/script.md", "board": "02_script/storyboard.json",
-                "look": None, "reading": "03_reading/reading.md", "voice": "04_voice/durations.json", "scene": "06_scene",
-                "sub": "07_sub/subs.srt", "sound": "07_sound/cues.json", "mix": "08_mix/final.mp4",
-                "approvals": "manifest.json", "publish": "10_publish/publish.md"}
-        ids, nums, scenes, dur = set(), [], [], {}
+        alias = {"1": "facts", "2": "script", "2b": "board", "3": "reading", "4": "voice", "6": "scene", "7": "sub", "7b": "sound", "8": "mix", "10": "publish"}
+        want = [alias.get(x, x) for x in argv[2:]]
+        unknown = [x for x in want if x not in order]
+        if unknown:
+            print(f"unknown stage '{unknown[0]}': use {' '.join(order)} (or 1 2 2b 3 4 6 7 7b 8 10)")
+            return 2
+        explicit = bool(want)
+        want = want or order
+        sb = "02_script/storyboard.json"
+        need = {"facts": ["01_news/facts.md"], "script": ["02_script/script.md"], "board": [sb], "look": [],
+                "reading": ["03_reading/reading.md"], "voice": ["04_voice/durations.json"], "scene": ["06_scene", sb],
+                "sub": ["07_sub/subs.srt"], "sound": ["07_sound/cues.json", sb], "mix": ["08_mix/final.mp4"],
+                "approvals": ["manifest.json"], "publish": ["10_publish/publish.md"]}
+        cache = {}
+
+        def get(name):
+            """Inputs of a stage, read from the files without printing or counting results, so one stage can run alone."""
+            if name in cache:
+                return cache[name]
+            val = {"ids": set(), "nums": [], "scenes": [], "dur": {}}[name]
+            try:
+                if name == "ids" and (w / need["facts"][0]).exists():
+                    val = quiet(facts, w)
+                elif name == "nums" and (w / need["script"][0]).exists():
+                    val = quiet(script, w, get("ids"))
+                elif name == "scenes" and (w / sb).exists():
+                    val = quiet(board, w, get("nums"))
+                elif name == "dur" and (w / need["voice"][0]).exists():
+                    val = {int(k): float(v) for k, v in json.loads((w / need["voice"][0]).read_text(encoding="utf-8")).items()}
+            except Exception:
+                pass
+            cache[name] = val if val is not None else {"ids": set(), "nums": [], "scenes": [], "dur": {}}[name]
+            return cache[name]
+
         for st in order:
             if st not in want:
                 continue
-            if need[st] and not (w / need[st]).exists():
-                print(f"SKIP {st}: {need[st]} not found")
+            missing = next((f for f in need[st] if not (w / f).exists()), None)
+            if missing:
+                if explicit:
+                    out(False, st, f"{missing} not found: this stage is not done yet")
+                else:
+                    print(f"SKIP {st}: {missing} not found")
                 continue
             try:
-                if st == "facts": ids = facts(w)
-                elif st == "script": nums = script(w, ids)
-                elif st == "board": scenes = board(w, nums)
-                elif st == "look": look(w, scenes)
-                elif st == "reading": reading(w, nums)
-                elif st == "voice": dur = voice(w, nums)
-                elif st == "scene":
-                    scene(w, scenes, dur) if scenes else print("SKIP scene: needs storyboard.json")
+                if st == "facts": cache["ids"] = facts(w)
+                elif st == "script": cache["nums"] = script(w, get("ids"))
+                elif st == "board": cache["scenes"] = board(w, get("nums"))
+                elif st == "look": look(w, get("scenes"))
+                elif st == "reading": reading(w, get("nums"))
+                elif st == "voice": cache["dur"] = voice(w, get("nums"))
+                elif st == "scene": scene(w, get("scenes"), get("dur"))
                 elif st == "sub": sub(w)
-                elif st == "sound":
-                    sound(w, scenes) if scenes else print("SKIP sound: needs storyboard.json")
+                elif st == "sound": sound(w, get("scenes"))
                 elif st == "mix": mix(w)
                 elif st == "approvals": approvals(w)
                 elif st == "publish": publish(w)
             except Exception as e:  # keep going, report once
                 out(False, st, f"error {type(e).__name__}: {e}")
+    if not results:
+        print("GATE: nothing checked (every stage output is missing)")
+        return 1
     ok = sum(results)
     print(f"GATE: {ok} pass, {len(results) - ok} fail")
     return 0 if ok == len(results) else 1

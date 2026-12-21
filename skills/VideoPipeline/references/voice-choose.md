@@ -10,7 +10,7 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 
 | Option | Needs | Commercial use |
 |--------|-------|----------------|
-| Google TTS (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service. Confirm current terms (not checked in detail). Chirp 3 HD supports th-TH. |
+| Google TTS (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service. Confirm current terms (not checked in detail). Confirm th-TH in the live voice list. |
 | ElevenLabs | API key | **Paid plans only.** The free plan has no commercial licence, and published free-plan audio must credit "elevenlabs.io" in the title. |
 | Niwat (male voice, th-TH-NiwatNeural) | Route from step 2 | **Only through Azure AI Speech.** The free edge-tts route has no official commercial terms: test or personal use only. |
 | VoxCPM2 (local) | Nothing: no key, runs on your PC (slow on CPU) | **Yes.** Apache-2.0. Label the narration as AI-made. Clone only a voice you have the right to use. |

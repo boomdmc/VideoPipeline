@@ -9,7 +9,7 @@ Facts stay in their source language in `facts.md`. The script is written in the 
 | Reading (stage 3) | No digits, no Latin letters. Numbers, years (พ.ศ.), %, acronyms, names in Thai spoken form. | No digits: numbers, years and % written as words ("twenty twenty-six"). Latin letters allowed. No Thai or Chinese characters. | No Latin letters: names and acronyms in Chinese characters. Digits allowed. No Thai letters. |
 | Subtitle line limit | 44 display chars (marks not counted) | 42 | 18 characters |
 | Font | Sarabun | Brand font or a clean sans | Noto Sans SC or a brand CJK font |
-| Phrase splitting by hand | Niwat or other local voices: yes (`voice-phrasing.md`) | Not needed for Google, ElevenLabs | Not needed |
+| Phrase splitting by hand | Niwat or other local voices: yes (`voice-phrasing.md`); VoxCPM2: commas only (`voxcpm2.md`) | Not needed for Google, ElevenLabs | Not needed |
 | Check by ear | Names, tone marks, word breaks | Names, acronyms | Polyphonic characters, numbers, names |
 
 Map labels, graphics and on-screen text follow the same language and font. Never fall back to a font without the glyphs.

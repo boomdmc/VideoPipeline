@@ -71,7 +71,7 @@ A usage limit stops Claude until it resets, and a skill cannot wake itself. If y
 
 ## Running without constant approvals
 
-The pipeline asks all its questions at the start: voice and its details, sound source, build method and run mode. For VoxCPM2 it also renders three candidate voices (A, B, C) for you to pick. After that it runs to the end. It stops only for a gate that keeps failing, a licence or commercial-use block, a missing key or tool, and approvals A and B when the brief names an approver. Doubtful calls it would otherwise ask about (a VoxCPM2 line, a name's pronunciation, music mood) are listed under "Please spot-check" in the final report. If you prefer to hear or see certain steps, choose "pause at checkpoints" and name them.
+The pipeline asks all its questions at the start: voice and its details, sound source, build method and run mode. For VoxCPM2 it also renders three candidate voices (1, 2, 3) for you to pick. After that it runs to the end. It stops only for a gate that keeps failing, a licence or commercial-use block, a missing key or tool, and approvals A and B when the brief names an approver. Doubtful calls it would otherwise ask about (a VoxCPM2 line, a name's pronunciation, music mood) are listed under "Please spot-check" in the final report. If you prefer to hear or see certain steps, choose "pause at checkpoints" and name them.
 
 To keep shell prompts rare, the skill works only inside `work/<slug>/`, edits files with the Edit tool instead of shell heredocs, runs repeatable work through fixed commands, and never deletes files (it overwrites or writes a new name).
 
@@ -88,7 +88,7 @@ The permission prompts you still see come from your own Claude Code setup and ho
 
 ```powershell
 python skills/VideoPipeline/scripts/gate.py work/my-video              # all stages with files
-python skills/VideoPipeline/scripts/gate.py work/my-video voice sub     # chosen stages
+python skills/VideoPipeline/scripts/gate.py work/my-video voice sub     # chosen stages (names or numbers; a named stage fails if its output is missing)
 python skills/VideoPipeline/scripts/gate.py flat scene_03.png           # empty area of 1/8 frame or more
 python skills/VideoPipeline/scripts/gate.py sheet final.mp4 sheets      # contact sheets, 9 frames each
 python skills/VideoPipeline/scripts/gate.py palette scene_03.png style.json   # share of pixels near the style palette

@@ -28,15 +28,15 @@ After the user picks engine and style, one subagent reads the style file and sam
 
 | Option | Commercial use | Note to show the user |
 |--------|----------------|-----------------------|
-| Draw in code (vector) | Yes, nothing third-party | Looks plainer than any style whose sample uses generated art. When `sample_assets` is `generated` or `mixed`, say so in the option. Set `lower_quality_accepted: true` only after the user says yes. |
-| Generated illustrations, background removed | Depends on the generator's plan and terms | The user names the generator. Generate each character once as a sheet and reuse the cutouts; never regenerate per scene. Log every file in `licence.md`. |
-| Files the user supplies | Depends on their licence | Log every file in `licence.md`. |
+| Draw in code (vector; `asset_source: code`) | Yes, nothing third-party | Looks plainer than any style whose sample uses generated art. When `sample_assets` is `generated` or `mixed`, say so in the option. Set `lower_quality_accepted: true` only after the user says yes. |
+| Generated illustrations, background removed (`asset_source: generated`) | Depends on the generator's plan and terms | The user names the generator. Generate each character once as a sheet and reuse the cutouts; never regenerate per scene. Log every file in `licence.md`. |
+| Files the user supplies (`asset_source: supplied`) | Depends on their licence | Log every file in `licence.md`. |
 
 Never store a key. Generated-art sample plus "code" fails the gate until the user accepts the lower quality.
 
 ## 3. Character sheet (stage 2b)
 
-`00_brief/characters.json` for every recurring character, and `00_brief/character_sheet.png` (every hero, all expressions, one image).
+`00_brief/characters.json` for every recurring character (not needed when no hero appears in two scenes); `00_brief/character_sheet.png` (every hero, all expressions, one image) is drawn at the start of stage 6 as part of the style proof.
 
 ```json
 {"characters": [{"name": "Traveler", "kind": "person", "hero": true, "head_to_body": "1:5",

@@ -1,6 +1,6 @@
 # Thai TTS phrasing rule (stages 3 and 4)
 
-Read only when the voice is Niwat or another provider except Google or ElevenLabs. Those two handle long text and pacing themselves.
+Read only when the voice is Niwat or another provider except Google, ElevenLabs or VoxCPM2 (VoxCPM2 uses the comma rule in `voxcpm2.md`). Those two handle long text and pacing themselves.
 
 Do this by default, at stage 3, and join at stage 4.
 

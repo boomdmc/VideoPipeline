@@ -4,20 +4,20 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 
 | File | Form |
 |------|------|
-| `00_brief/brief.md` | Free text, plus lines `language: th` (or `en`, `zh`; default th), `runtime: 60` (seconds) and `format: 1920x1080@30`. `gate.py scene` checks the last two. |
-| `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Optional fifth column: owner sign-off. |
+| `00_brief/brief.md` | Free text, plus lines `language: th` (or `en`, `zh`; default th), `runtime: 60` (seconds) and `format: 1920x1080@30`. `gate.py voice` checks `runtime` (total voice length within 15%), `gate.py scene` checks `format`. Brief lines no dialog asks come from the user's request, else `none`: `Approver: none` and `Style proof stop: on` unless the request says otherwise (`gate.py approvals` reads both). |
+| `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Optional fifth column: owner sign-off. A second source for a key fact is a repeated row with the same id. |
 | `02_script/script.md` | One numbered line each, ending with fact ids: `1. script text [F1,F2]`. Lines run 1..N. |
 | `02_script/storyboard.json` | See below. |
-| `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. |
+| `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. `characters.json` is needed only when a hero appears in two or more scenes. |
 | `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. |
-| `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. `#` lines and blank lines are ignored. Only the text before ` \| ` is checked, by the language rule in `references/language.md`. |
+| `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. The pause is seconds of silence after it (like `0.6`). `#` lines and blank lines are ignored. Only the text before ` \| ` is checked, by the language rule in `references/language.md`. |
 | `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`. |
 | `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no`. |
 | `07_sound/cues.json` | See below. Audio files live beside it in `07_sound/`. |
 | `licence.md` | Free text, but every sound file name must appear in it. |
 | `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue; display chars per line: th 44 (Thai vowel and tone marks not counted), en 42, zh 18. |
 | `08_mix/final.mp4` | Loudness -14 LUFS (+-1), true peak under -1 dB. |
-| `08_mix/stems/voice.wav`, `sfx.wav`, `music.wav`, `ambience.wav` | Pre-master stems at the mix's gains (voice and sfx required). While speech plays, SFX loudness must be 10 dB or more under the voice, music and ambience 12 dB or more (0.4 s RMS windows). |
+| `08_mix/stems/voice.wav`, `sfx.wav`, `music.wav`, `ambience.wav` | Pre-master stems, written after ducking, at the mix's gains (voice and sfx required). While speech plays, SFX loudness must be 10 dB or more under the voice, music and ambience 12 dB or more (0.4 s RMS windows). |
 | `04_voice/asr.json` | `{"01": "transcript of line_01", ...}` from an ASR pass over every clip, any voice. `gate.py voice` checks extra or missing words at line ends. ASR model: Thai `biodatlab/whisper-th-small-combined`; English and Chinese any Whisper (`faster-whisper` or `openai-whisper`, model `small`). If none can be installed, write `{"_skipped": "reason"}`: the gate then passes the ASR part, and the final report must say line ends were not machine-checked. |
 
 ## storyboard.json
