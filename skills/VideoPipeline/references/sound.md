@@ -12,7 +12,7 @@ Read at stage 0 (choice), 7b (cues) and 8 (mix). Sound carries mood, place and i
 
 ## Choosing the source (stage 0)
 
-Choice dialog, once for music and ambience, once for SFX. Each option shows what it needs and whether commercial use is allowed. Drop any source the style card forbids (cartoon-3d-short allows recorded SFX only, no synthesized).
+Ask after the style is picked (the style card can forbid a source), as one question for all three layers; split per layer only if the user asks. Each option shows what it needs and whether commercial use is allowed. Drop any source the style card forbids (cartoon-3d-short allows recorded SFX only, no synthesized).
 
 | Source | Needs | Commercial use |
 |--------|-------|----------------|

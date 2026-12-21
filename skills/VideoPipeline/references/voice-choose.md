@@ -15,7 +15,7 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 | Niwat (male voice, th-TH-NiwatNeural) | Route from step 2 | **Only through Azure AI Speech.** The free edge-tts route has no official commercial terms: test or personal use only. |
 | VoxCPM2 (local) | Nothing: no key, runs on your PC (slow on CPU) | **Yes.** Apache-2.0. Label the narration as AI-made. Clone only a voice you have the right to use. |
 
-**Step 2: details**
+**Step 2: details** (a later dialog, only for the provider picked)
 - Google or ElevenLabs: ask how the key is provided: "Already set as an environment variable (recommended)" or "I will paste it (this session only, never saved)" (the free-text field takes the key). ElevenLabs: also ask the plan, paid or free.
 - Niwat: ask the route: "Azure AI Speech" (official; Azure key and region; commercial OK) or "edge-tts" (free; no key; test or personal only).
 - VoxCPM2: ask the **voice character**: A adult man, B adult woman, C boy, D girl. Fit it to the topic and audience (a child voice rarely suits serious news). Right after this dialog render three candidates and the user listens and picks (`voxcpm2.md`).

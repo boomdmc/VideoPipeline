@@ -24,7 +24,7 @@ After the user picks engine and style, one subagent reads the style file and sam
 - `flat_std`: optional. Lower it (about 3) for fine paper grain so texture is not flagged as empty.
 - Every scene, character and prop follows `line`, `texture` and `forbid`.
 
-## 2. Asset source (stage 0, asked with the build method)
+## 2. Asset source (stage 0, asked with the style)
 
 | Option | Commercial use | Note to show the user |
 |--------|----------------|-----------------------|
