@@ -114,7 +114,7 @@ Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The m
 
 ## Choosing how to build the scenes
 
-The brief records a build method. Before choosing, Claude opens each candidate repo, reads its README and style gallery, shows you two or three matching styles, each with a direct preview link and a link to its style file so you can look before you pick, and you choose. The four candidates:
+The brief records a build method. You pick the engine first. Then Claude opens only that repo, reads its README and style gallery, shows you two or three matching styles, each with a direct preview link and a link to its style file so you can look before you pick, and you choose. The four candidates:
 
 | Engine | Best for |
 |---|---|

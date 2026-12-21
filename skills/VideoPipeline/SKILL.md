@@ -11,7 +11,7 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 
 | # | Stage | Output | Gate (must pass) |
 |---|-------|--------|------------------|
-| 0 | Brief (บรีฟ) | `00_brief/brief.md`, `style.json` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, approver, data class, licence plan, and six choices asked together up front, **language** first (`th`, `en` or `zh`, a `language:` line in `brief.md`; `references/language.md`), then **voice** (`references/voice-choose.md`), **sound** (`references/sound.md`), **build method and style** (`references/build-method.md`), **asset source** (`references/look.md`), **run mode** (below). Voice, sound and asset source record commercial-use status; never store a key. The chosen style becomes the style card `00_brief/style.json` (`references/look.md`). |
+| 0 | Brief (บรีฟ) | `00_brief/brief.md`, `style.json` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, approver, data class, licence plan, and six choices asked up front, **language** first (`th`, `en` or `zh`, a `language:` line in `brief.md`; `references/language.md`), then **voice** (`references/voice-choose.md`), **sound** (`references/sound.md`), **build engine** (ask it before any research), then its **style** with the voice (`references/build-method.md`), **asset source** (`references/look.md`), **run mode** (below). Voice, sound and asset source record commercial-use status; never store a key. The chosen style becomes the style card `00_brief/style.json` (`references/look.md`). |
 | 1 | Facts (ข่าว) | `01_news/facts.md` | Each fact has id, source URL, date. Internal claims also an owner sign-off. Key facts have 2+ sources. |
 | 2 | Script (บท) | `02_script/script.md` | Numbered lines in the chosen language, each citing fact id(s); no claim without one. Fits runtime. **Approval A** (brand/legal) if the brief names an approver. |
 | 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.json` | One entry per scene: visual and camera, on-screen elements, hero, `acting`, `expression`, `screen_text`, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers**, script line no., voice tone, duration, SFX/music. Counts come from the lists. Every script line is in exactly one scene. A scene below the "Scene detail" minimums fails. This file is the single source of truth: scene code reads items from it. Recurring characters get `00_brief/characters.json` (`references/look.md`). Fields: `references/formats.md`. Rules: `references/scene-rules.md`. |
@@ -40,7 +40,7 @@ Minimums per scene: far 5, mid 8, near 8, fx 5, total 26. Establishing and wide 
 
 ## Run mode
 
-Ask every stage 0 choice together, in as few dialogs as possible. For VoxCPM2 also render the A/B/C candidate clips there (one generic Thai sentence), so the voice is locked before the long run.
+Stage 0 takes two dialogs. **Dialog 1:** language, build engine, sound, asset source, run mode (nothing needs research, so ask at once; never research an engine before the user picks it). **Dialog 2:** the picked engine's style options plus the voice. For VoxCPM2 also render the A/B/C candidate clips (one generic sentence in the script language), so the voice is locked before the long run.
 
 - **Run to the end (default):** after stage 0 run stages 1-10 with no questions. Stop only for a gate still failing after two fixes, a commercial-use or licence block, a missing key or tool, or a planned stop. Judgement calls (VoxCPM2 line check, name pronunciation, mood fit) are settled by `gate.py` and ASR and listed under "Please spot-check" in the final report with file names.
 - **Pause at checkpoints:** the user names steps to hear or see. Ask only there.
@@ -93,7 +93,7 @@ Name the earliest stage that caused the fail, redo from there. Never patch only 
 ## Token economy
 
 - Read a reference only when its stage arrives, once per video. Voice: only the file matching the chosen voice.
-- Engine research (the biggest text cost): one subagent per engine, reply in 10 lines or fewer. Give every stage subagent the same limit. Never paste whole READMEs.
+- Engine research (the biggest text cost): one subagent, for the engine the user picked only, reply in 10 lines or fewer. Give every stage subagent the same limit. Never paste whole READMEs.
 - Stage files are tables or bullets. Manifest notes are one line. Keep large output (ffmpeg, scrape, ASR) in files and read the tail.
 - Images cost the most: contact sheets at reduced size, full size only for hero crops and anything a sheet or script flags; several small crops on one sheet.
 - Use `scripts/gate.py` instead of reading files or logs. Do not re-read files you just wrote or recap between stages. After a fix, rerun only the failed stage's gate and later stages.

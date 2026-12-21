@@ -1,6 +1,6 @@
 # Build method (choose in stage 0, used in stage 6)
 
-Read once at stage 0. Do not pick from this table alone: **read each repo first, then let the user choose a style from options that carry direct links.** All four are MIT (checked 2026-12-18); repos change, so use the live README.
+Read once at stage 0. The user **picks the engine first**; only then read that repo and offer styles with direct links. All four are MIT (checked 2026-12-18); repos change, so use the live README.
 
 | Engine | Makes, and best for | Preview link | Style or skill file |
 |--------|--------------------|--------------|---------------------|
@@ -11,11 +11,14 @@ Read once at stage 0. Do not pick from this table alone: **read each repo first,
 
 ## How to choose
 
+**Pick the engine first. Research only the engine the user picked.** Never research all four.
+
 1. Read the brief: goal, audience, aspect ratio, runtime, tone, brand rules.
-2. One subagent per engine reads its README gallery and the one style file per shortlisted look (not the whole repo) and returns at most 10 lines: style names, preview link, style-file link, palette hex, sample art generated or code-drawn, text-on-screen rule, one-line fit. Raw READMEs stay out of the main context.
-3. Show the user 2-3 options. **Every option carries its own links** (see below).
-4. The user picks. Record in `brief.md`: engine, style, repo commit hash, extra installs. Write the style card `00_brief/style.json` and ask the asset source (`references/look.md`).
-5. The style proof at the start of stage 6 (`references/look.md`) is the trial scene. If it fails the checks below or the user rejects it, go back to step 3.
+2. **Ask the engine.** One question with the four engines from the table, each with its repo link and best-for line, and a recommendation from the brief. No research yet. If the user already named an engine, skip the question.
+3. **Research the chosen engine only.** One subagent reads its README gallery and the one style file per shortlisted look (not the whole repo) and returns at most 10 lines: style names, preview link, style-file link, palette hex, sample art generated or code-drawn, text-on-screen rule, one-line fit. Raw READMEs stay out of the main context. Start it as soon as the engine is picked.
+4. **Ask the style and the voice together:** 2-3 style options, **every option with its own links** (see below), plus the voice choice (`voice-choose.md`) in the same dialog. If the user rejects every style, ask what they want and research again for that engine only.
+5. Record in `brief.md`: engine, style, repo commit hash, extra installs. Write the style card `00_brief/style.json` and ask the asset source (`references/look.md`).
+6. The style proof at the start of stage 6 (`references/look.md`) is the trial scene. If it fails the checks below or the user rejects it, go back to step 4.
 
 ## Links for each option
 
