@@ -662,7 +662,7 @@ def status(w):
     w = Path(w)
     rows = [("0", "brief", ["00_brief/brief.md", "00_brief/style.json"]), ("1", "facts", ["01_news/facts.md"]),
             ("2", "script", ["02_script/script.md"]), ("2b", "storyboard", ["02_script/storyboard.json"]),
-            ("3", "reading", ["03_reading/reading.md"]), ("4", "voice", ["04_voice/durations.json"]),
+            ("3", "reading", ["03_reading/reading.md"]), ("4", "voice", "clips"),
             ("5", "map", None), ("6", "scene", "scenes"), ("7", "sub", ["07_sub/subs.srt"]),
             ("7b", "sound", ["07_sound/cues.json"]), ("8", "mix", ["08_mix/final.mp4"]),
             ("9", "qa", ["09_qa/qa_report.md"]), ("10", "publish", ["10_publish/publish.md"])]
@@ -672,7 +672,13 @@ def status(w):
             have = any((w / "05_map").glob("*.png")) if (w / "05_map").exists() else False
             print(f"{no:>3} {name:<10} {'done' if have else 'none (skip if the script names no places)'}")
             continue
-        if need == "scenes":
+        if need == "clips":
+            sc = w / "02_script/script.md"
+            total = len(re.findall(r"(?m)^\s*\d+\.\s", sc.read_text(encoding="utf-8"))) if sc.exists() else None
+            n = len(list((w / "04_voice").glob("line_*.wav"))) if (w / "04_voice").exists() else 0
+            ok = (w / "04_voice/durations.json").exists() and total is not None and n >= total
+            print(f"{no:>3} {name:<10} {'done' if ok else 'todo'} ({n}/{total if total is not None else '?'} line clips)")
+        elif need == "scenes":
             total = None
             sb = w / "02_script/storyboard.json"
             if sb.exists():
