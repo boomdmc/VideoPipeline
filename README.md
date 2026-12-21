@@ -8,7 +8,7 @@ A Claude plugin that makes a news or marketing video the same way every time, in
 
 1. Install it (see [Install](#install)).
 2. Ask Claude, for example: `Run the VideoPipeline skill. Topic: our Q3 product launch. 60 seconds, 16:9, English, for B2B buyers.`
-3. Answer the choices at the start, in this order: script language, build engine and run mode first; then, after Claude has read the engine you picked, its style, the voice, the sound source and where the pictures come from (these depend on the style).
+3. Answer the choices at the start, in this order: script language, build engine, video format (aspect ratio, size, fps) and runtime first, skipping any your request already states; then, after Claude has read the engine you picked, its style, the voice, the sound source and where the pictures come from (these depend on the style); last, the run mode.
 4. Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
 5. To audit an existing video folder, ask Claude to recheck it. It reruns every gate and names the earliest failing stage.
 
@@ -218,7 +218,7 @@ Claude reads the core file on every run and a reference file only when a stage n
 ปลั๊กอินนี้ช่วยทำวิดีโอข่าวหรือวิดีโอการตลาดให้ได้ผลเหมือนกันทุกครั้ง เลือกภาษาบทได้ 3 ภาษา คือ อังกฤษ ไทย และจีน โดยแบ่งงานเป็นขั้นตอน และทุกขั้นมีเกณฑ์ผ่านหรือไม่ผ่าน Claude จะไม่ไปขั้นต่อไปจนกว่าขั้นนั้นจะผ่าน
 
 - **เริ่มใช้:** ติดตั้งตามหัวข้อ Install แล้วสั่ง Claude เช่น `รัน VideoPipeline หัวข้อ เปิดตัวสินค้าไตรมาส 3 ความยาว 60 วินาที 16:9 ภาษาไทย`
-- **ตอบตอนต้นตามลำดับ:** ภาษาบท เอนจิน และโหมดการรันก่อน จากนั้นเลือกสไตล์ เสียง เสียงประกอบ และแหล่งภาพ (ขึ้นกับสไตล์ที่เลือก) หลังจากนั้นรันจนจบ และหยุดเฉพาะเมื่อมีปัญหาจริง
+- **ตอบตอนต้นตามลำดับ:** ภาษาบท เอนจิน รูปแบบวิดีโอ (สัดส่วน ขนาด fps) และความยาวก่อน จากนั้นเลือกสไตล์ เสียง เสียงประกอบ และแหล่งภาพ (ขึ้นกับสไตล์ที่เลือก) หลังจากนั้นรันจนจบ และหยุดเฉพาะเมื่อมีปัญหาจริง
 - **ข้อมูลถูกต้อง:** ทุกข้อเท็จจริงมีรหัส แหล่งที่มา และวันที่ ทุกบรรทัดของบทต้องอ้างข้อเท็จจริง
 - **ฉากแน่นและตรงสไตล์:** แต่ละฉากต้องมีรายละเอียดประกอบฉากอย่างน้อย 26 ชิ้น (ฉากกว้าง 40 ชิ้น) และมีตัวเอกที่วาดละเอียด พร้อมบัตรสไตล์และฉากทดสอบสไตล์ให้ดูก่อนวาดทั้งเรื่อง
 - **เสียงและลิขสิทธิ์:** ทุกตัวเลือกเสียงและเสียงประกอบบอกว่าใช้เชิงพาณิชย์ได้หรือไม่ ถ้าไม่ได้ งานธุรกิจจะหยุดจนกว่าคุณจะเปลี่ยนหรือยอมรับความเสี่ยง

@@ -8,6 +8,7 @@
   python gate.py contrast <image> x,y,w,h [--large]   text contrast in a box (pixels, or fractions of the frame)
 
 The script language is read from a `language: th|en|zh` line in 00_brief/brief.md (default th).
+Optional brief lines `runtime: <seconds>` and `format: <W>x<H>@<fps>` make the scene stage check total length (+-15%) and picture size and fps.
 Needs python 3.9+ and ffmpeg/ffprobe on PATH. `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy.
 Exit code 1 if any check fails. Prints line numbers, never Thai text (Windows console safe).
 """
@@ -65,6 +66,15 @@ def duration(path):
 
 def read_lines(path):
     return [l.rstrip("\n") for l in Path(path).read_text(encoding="utf-8").splitlines()]
+
+
+def brief_val(w, key):
+    p = w / "00_brief/brief.md"
+    if p.exists():
+        m = re.search(rf"^\W*{key}\W*[:=|]\s*(.+?)\s*$", p.read_text(encoding="utf-8"), re.I | re.M)
+        if m:
+            return m.group(1)
+    return None
 
 
 def lang_of(w):
@@ -249,6 +259,28 @@ def scene(w, scenes, dur):
             bad.append(f"scene {no} {d:.2f}s over voice {voice_len:.2f}s by more than 0.3")
     if len(set(fmt.values())) > 1:
         bad.append("scenes differ in codec/size/fps: " + str(sorted(set(fmt.values()))[:2]))
+    want = brief_val(w, "format")
+    if want:
+        m = re.match(r"(\d+)\s*x\s*(\d+)\s*@\s*(\d+(?:\.\d+)?)", want)
+        if not m:
+            bad.append(f"brief format '{want}' must look like 1920x1080@30")
+        else:
+            for no, (_, fw, fh, fr) in fmt.items():
+                n, d2 = (fr.split("/") + ["1"])[:2]
+                fps = float(n) / float(d2 or 1)
+                if (fw, fh) != (int(m.group(1)), int(m.group(2))) or abs(fps - float(m.group(3))) > 0.05:
+                    bad.append(f"scene {no} is {fw}x{fh}@{fps:g}, brief says {want}")
+                    break
+    rt = brief_val(w, "runtime")
+    if rt:
+        mm = re.match(r"(\d+(?:\.\d+)?)", rt)
+        if not mm:
+            bad.append(f"brief runtime '{rt}' must start with seconds, like 60")
+        else:
+            total = sum(sum(dur.get(n, 0) for n in s.get("lines", [])) for s in scenes)
+            goal = float(mm.group(1))
+            if abs(total - goal) > 0.15 * goal:
+                bad.append(f"total voice length {total:.0f}s is not within 15% of runtime {goal:g}s")
     report("scene", bad, f"{len(scenes)} scenes match voice length, one format")
 
 

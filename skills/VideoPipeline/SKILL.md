@@ -41,9 +41,9 @@ Minimums per scene: far 5, mid 8, near 8, fx 5, total 26. Establishing and wide 
 ## Run mode
 
 Stage 0 asks in this order, because later choices depend on earlier ones. Never research an engine before the user picks it.
-1. **Dialog 1:** language, build engine (all four engines, `build-method.md`), run mode.
+1. **Dialog 1:** language, build engine (all four engines, `build-method.md`), **format** (aspect and size, with fps), **runtime** (seconds). Skip any question the user's request already answers. Record `runtime: 60` and `format: 1920x1080@30` as lines in `brief.md` (`gate.py` checks them). Formats: 16:9 1920x1080@30 (default), 9:16 1080x1920@30, 1:1 1080x1080@30, 4K only if the engine allows. If the engine cannot do the format (claude-shorts-skills is 9:16, 55-70 s), say so and ask once.
 2. **Research the picked engine** with one subagent, then **Dialog 2:** its style (2-3 options with links), voice provider, sound source (one answer for music, ambience and SFX; drop sources the style forbids), asset source (`look.md`; depends on the style's sample art).
-3. **Dialog 3, only if needed:** voice details (key method, Niwat route, VoxCPM2 character). For VoxCPM2 then render the A/B/C candidate clips (one generic sentence in the script language) so the voice is locked before the long run.
+3. **Dialog 3:** run mode, plus voice details when needed (key method, Niwat route, VoxCPM2 character). For VoxCPM2 then render the A/B/C candidate clips (one generic sentence in the script language) so the voice is locked before the long run.
 
 - **Run to the end (default):** after stage 0 run stages 1-10 with no questions. Stop only for a gate still failing after two fixes, a commercial-use or licence block, a missing key or tool, or a planned stop. Judgement calls (VoxCPM2 line check, name pronunciation, mood fit) are settled by `gate.py` and ASR and listed under "Please spot-check" in the final report with file names.
 - **Pause at checkpoints:** the user names steps to hear or see. Ask only there.

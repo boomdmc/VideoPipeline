@@ -4,7 +4,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 
 | File | Form |
 |------|------|
-| `00_brief/brief.md` | Free text, plus a line `language: th` (or `en`, `zh`). Default th. |
+| `00_brief/brief.md` | Free text, plus lines `language: th` (or `en`, `zh`; default th), `runtime: 60` (seconds) and `format: 1920x1080@30`. `gate.py scene` checks the last two. |
 | `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Optional fifth column: owner sign-off. |
 | `02_script/script.md` | One numbered line each, ending with fact ids: `1. script text [F1,F2]`. Lines run 1..N. |
 | `02_script/storyboard.json` | See below. |
