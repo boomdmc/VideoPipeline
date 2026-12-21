@@ -247,6 +247,8 @@ def asr_tail(ref, asr):
         if i >= 0:
             extra = len(a) - (i + k)
             return f"has {extra} extra letters after the last words (stray sound or hallucinated words): regenerate or trim" if extra > ASR_EXTRA_TAIL_CHARS else None
+    if re.search(r"[0-9A-Za-z%]\s*$", asr.strip()):
+        return None  # ASR wrote the last number or name in digits or Latin letters: cannot compare with the spoken text
     return "ending not found in the ASR transcript (last words cut off or misread): listen and regenerate"
 
 
