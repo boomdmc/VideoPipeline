@@ -5,6 +5,13 @@ Read only the family the user picks. Two kinds of looks: **art styles** (35, art
 - Link to one style: `https://github.com/Azure12355/weilanx-claude-videos/tree/main/styles/` + the folder path, URL-encoded (checked 2026-12-21: resolves). Preview files: `https://raw.githubusercontent.com/Azure12355/weilanx-claude-videos/main/docs/assets/styles/<file>`
 - Each art-style folder holds `配方卡.md` (recipe card: palette, rules), `场景代码.js` (scene code) and `预览.jpg` (preview). Each house-style folder holds `README.md` and `预览.jpg`. Per-style preview: `https://raw.githubusercontent.com/Azure12355/weilanx-claude-videos/main/styles/<folder path, URL-encoded>/预览.jpg`. Read the recipe card or README of the picked style only.
 
+## First question for this engine, and the recommendation
+Ask the **kind** first: **Art style** (35 looks in 7 families; first option, recommended), House style (10 full kits), Narration grammar (3). The recommended look inside Art style is **2016 Shinkai light** (`艺术风格/06_卡通与动画/35_shinkai_新海诚光影`, family 06): the user has used it and rates it well. Always show it first, marked Recommended, under the name "2016 Shinkai light".
+- Folder: https://github.com/Azure12355/weilanx-claude-videos/tree/main/styles/%E8%89%BA%E6%9C%AF%E9%A3%8E%E6%A0%BC/06_%E5%8D%A1%E9%80%9A%E4%B8%8E%E5%8A%A8%E7%94%BB/35_shinkai_%E6%96%B0%E6%B5%B7%E8%AF%9A%E5%85%89%E5%BD%B1
+- Preview: https://raw.githubusercontent.com/Azure12355/weilanx-claude-videos/main/styles/%E8%89%BA%E6%9C%AF%E9%A3%8E%E6%A0%BC/06_%E5%8D%A1%E9%80%9A%E4%B8%8E%E5%8A%A8%E7%94%BB/35_shinkai_%E6%96%B0%E6%B5%B7%E8%AF%9A%E5%85%89%E5%BD%B1/%E9%A2%84%E8%A7%88.jpg
+- Recipe card: https://raw.githubusercontent.com/Azure12355/weilanx-claude-videos/main/styles/%E8%89%BA%E6%9C%AF%E9%A3%8E%E6%A0%BC/06_%E5%8D%A1%E9%80%9A%E4%B8%8E%E5%8A%A8%E7%94%BB/35_shinkai_%E6%96%B0%E6%B5%B7%E8%AF%9A%E5%85%89%E5%BD%B1/%E9%85%8D%E6%96%B9%E5%8D%A1.md
+(all three checked 2026-12-21: 200)
+
 ## A. House styles (10)
 | Look | Folder (under `styles/`) | Preview file in `docs/assets/styles/` | Skill |
 |---|---|---|---|
@@ -43,7 +50,7 @@ Folder: `艺术风格/04_现代主义/<item>`
 Folder: `艺术风格/05_波普与街头/<item>`
 
 ### 06 Cartoon and animation (4)
-16_2026_当代扁平插画; 25_ghibli_吉卜力水彩; 33_rubberhose_橡皮管卡通; 35_shinkai_新海诚光影
+16_2026_当代扁平插画; 25_ghibli_吉卜力水彩; 33_rubberhose_橡皮管卡通; 35_shinkai_新海诚光影 (shown to the user as **2016 Shinkai light**, recommended)
 Folder: `艺术风格/06_卡通与动画/<item>`
 
 ### 07 Digital and pixel (3)

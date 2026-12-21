@@ -12,7 +12,6 @@ A Claude plugin that makes a news or marketing video the same way every time, in
 4. Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
 5. To audit an existing video folder, ask Claude to recheck it. It reruns every gate and names the earliest failing stage.
 
-สรุปภาษาไทยอยู่ท้ายไฟล์ ([ไปที่สรุปภาษาไทย](#สรุปภาษาไทย)).
 
 ```
 Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scene → Sub → Sound → Mix → QA → Publish
@@ -133,6 +132,8 @@ Each engine also has a short playbook (entry point, inputs, quality rules, pitfa
 
 Whichever engine is chosen, the pipeline rules still apply: one mp4 per scene in a shared format, scene length equal to voice length, and the full scene-detail minimums. Details are in [`references/build-method.md`](skills/VideoPipeline/references/build-method.md).
 
+With Weilanx the first question is the kind of look: Art style (recommended), House style or Narration grammar. The recommended art style is **2016 Shinkai light**.
+
 ## Matching the chosen style
 
 Counting detail items does not make a video look like the style you picked. Five steps do, in [`references/look.md`](skills/VideoPipeline/references/look.md):
@@ -210,7 +211,7 @@ Claude reads the core file on every run and a reference file only when a stage n
 
 ## Limits
 
-- Estimated cost of the skill text, from character counts and not a tokenizer: about 3,000 tokens at the start of a run and about 11,000 for a full run including one engine playbook (the original single-file skill was about 5,200, so the skill text itself is now larger because of the added features). Savings come from viewing fewer images and from scripts doing the checks, and those are not yet measured on a real video.
+- Estimated cost of the skill text, from character counts and not a tokenizer: about 3,900 tokens always loaded and about 13,000 to 15,000 for a full run including the references it reads (the original single-file skill was about 5,200, so the skill text itself is now larger because of the added features). Savings come from viewing fewer images and from scripts doing the checks, and those are not yet measured on a real video.
 - Language support for voices and engines was read from their docs, not tested. Thai and Chinese text in the engines needs a font that has the glyphs.
 
 - `gate.py` was tested on small synthetic projects, not yet on a full real video.
@@ -219,14 +220,3 @@ Claude reads the core file on every run and a reference file only when a stage n
 - Styles whose samples use generated art look plainer when drawn in code.
 - No API keys are stored here. Provide your own TTS keys at run time.
 - Voice, image and music licences are yours to confirm; the pipeline records them but does not grant them.
-
-## สรุปภาษาไทย
-
-ปลั๊กอินนี้ช่วยทำวิดีโอข่าวหรือวิดีโอการตลาดให้ได้ผลเหมือนกันทุกครั้ง เลือกภาษาบทได้ 3 ภาษา คือ อังกฤษ ไทย และจีน โดยแบ่งงานเป็นขั้นตอน และทุกขั้นมีเกณฑ์ผ่านหรือไม่ผ่าน Claude จะไม่ไปขั้นต่อไปจนกว่าขั้นนั้นจะผ่าน
-
-- **เริ่มใช้:** ติดตั้งตามหัวข้อ Install แล้วสั่ง Claude เช่น `รัน VideoPipeline หัวข้อ เปิดตัวสินค้าไตรมาส 3 ความยาว 60 วินาที 16:9 ภาษาไทย`
-- **ตอบตอนต้นตามลำดับ:** ภาษาบท เอนจิน รูปแบบวิดีโอ (สัดส่วน ขนาด fps) และความยาวก่อน จากนั้นเลือกสไตล์ เสียง เสียงประกอบ และแหล่งภาพ (ขึ้นกับสไตล์ที่เลือก) หลังจากนั้นรันจนจบ และหยุดเฉพาะเมื่อมีปัญหาจริง
-- **ข้อมูลถูกต้อง:** ทุกข้อเท็จจริงมีรหัส แหล่งที่มา และวันที่ ทุกบรรทัดของบทต้องอ้างข้อเท็จจริง
-- **ฉากแน่นและตรงสไตล์:** แต่ละฉากต้องมีรายละเอียดประกอบฉากอย่างน้อย 26 ชิ้น (ฉากกว้าง 40 ชิ้น) และมีตัวเอกที่วาดละเอียด พร้อมบัตรสไตล์และฉากทดสอบสไตล์ให้ดูก่อนวาดทั้งเรื่อง
-- **เสียงและลิขสิทธิ์:** ทุกตัวเลือกเสียงและเสียงประกอบบอกว่าใช้เชิงพาณิชย์ได้หรือไม่ ถ้าไม่ได้ งานธุรกิจจะหยุดจนกว่าคุณจะเปลี่ยนหรือยอมรับความเสี่ยง
-- **ข้อจำกัด:** ยังไม่ได้ทดสอบกับวิดีโอจริงทั้งเรื่อง ตัวตรวจอัตโนมัติวัดความเหมือนสไตล์ไม่ได้ ต้องดูฉากทดสอบด้วยตาเอง

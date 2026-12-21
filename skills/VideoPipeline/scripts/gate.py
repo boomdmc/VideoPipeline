@@ -549,7 +549,7 @@ def approvals(w):
     m = json.loads((w / "manifest.json").read_text(encoding="utf-8"))
     ap = _cell(brief_val(w, "approver")).lower()
     bad, parts = [], []
-    named = bool(ap) and not re.match(r"(none|no\b|n/a|-|ไม่|无|没有)", ap)
+    named = bool(ap) and not re.match(r"(none|no\b|n/a|-|\u0e44\u0e21\u0e48|\u65e0|\u6ca1\u6709)", ap)
     if named:
         rec = m.get("approvals") or {}
         for k in ("A", "B"):
@@ -561,7 +561,7 @@ def approvals(w):
         parts.append("no approver named")
     proof = _cell(brief_val(w, "style proof stop")).lower()
     scenes = list((w / "06_scene").glob("scene_*.mp4")) if (w / "06_scene").exists() else []
-    if scenes and not re.match(r"(off|no\b|ปิด|关)", proof):
+    if scenes and not re.match(r"(off|no\b|\u0e1b\u0e34\u0e14|\u5173)", proof):
         sp = m.get("style_proof") or {}
         if not (isinstance(sp, dict) and sp.get("answer") and sp.get("who") and sp.get("when")):
             bad.append("style proof answer not recorded in manifest.json style_proof (answer, who, when)")
@@ -581,7 +581,7 @@ def publish(w):
         if not (heads.get(h) or "").strip():
             bad.append(f"publish.md has no '## {h.capitalize()}' section with text")
     dis = heads.get("disclosure", "") + heads.get("description", "")
-    if not re.search(r"(?i)\bai\b|synthetic|generated|เอไอ|สังเคราะห์|ปัญญาประดิษฐ์|人工智能|合成", dis):
+    if not re.search(r"(?i)\bai\b|synthetic|generated|\u0e40\u0e2d\u0e44\u0e2d|\u0e2a\u0e31\u0e07\u0e40\u0e04\u0e23\u0e32\u0e30\u0e2b\u0e4c|\u0e1b\u0e31\u0e0d\u0e0d\u0e32\u0e1b\u0e23\u0e30\u0e14\u0e34\u0e29\u0e10\u0e4c|\u4eba\u5de5\u667a\u80fd|\u5408\u6210", dis):
         bad.append("no AI-voice disclosure in Disclosure or Description")
     if not any(pd.glob("thumbnail.*")):
         bad.append("10_publish/thumbnail.* missing")
@@ -595,7 +595,7 @@ def publish(w):
         bad.append("licence.md missing or empty")
     else:
         lt = lic.read_text(encoding="utf-8")
-        if not re.search(r"(?i)voice|เสียง|配音|vox|niwat|google|eleven|azure", lt):
+        if not re.search(r"(?i)voice|\u0e40\u0e2a\u0e35\u0e22\u0e07|\u914d\u97f3|vox|niwat|google|eleven|azure", lt):
             bad.append("licence.md has no voice entry")
         cues = w / "07_sound/cues.json"
         if cues.exists():

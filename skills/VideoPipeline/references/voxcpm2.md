@@ -32,7 +32,7 @@ Right after the stage 0 choices (so the voice is locked before the long run), re
 - The model can also add stray sound or invented words **after** the line (a mumble, a syllable). Compare the transcript's end with the reading text too, and save every transcript to `04_voice/asr.json` (`formats.md`). `gate.py voice` flags extra letters after the last words. Trim at the end of the last real word, or regenerate.
 - **Tails:** cut 150 ms after the last real word, then fade the last 60 ms of the real signal (cut earlier if a stray sound sits inside those 150 ms; regenerate the line if the gate still fails). Do not synthesise a tail (generated noise sounds like a hiss). If the raw tail past the word holds the stray sound, fade it out, never keep it.
 - Check the final trimmed clip again, and the first 6 s of the final mp4.
-- The ASR is only a hint (it always misreads words such as "จิตเภท" and unit words). In run-to-the-end mode do not wait: keep clips whose transcript matches, regenerate mismatches up to 4 times, and list any line still doubtful under "Please spot-check". At a checkpoint, the user's ear decides: send the fixed line and wait for a yes before rebuilding.
+- The ASR is only a hint (it always misreads words such as "chit-phet" (schizophrenia) and unit words). In run-to-the-end mode do not wait: keep clips whose transcript matches, regenerate mismatches up to 4 times, and list any line still doubtful under "Please spot-check". At a checkpoint, the user's ear decides: send the fixed line and wait for a yes before rebuilding.
 
 **Other**
 - Commas in `reading.md` give natural pauses. Put them at clause boundaries so each phrase is 20 to 50 characters; never inside a word, name or number, and never between a verb and its object.
