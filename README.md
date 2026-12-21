@@ -8,7 +8,7 @@ A Claude plugin that makes a news or marketing video the same way every time, in
 
 1. Install it (see [Install](#install)).
 2. Ask Claude, for example: `Run the VideoPipeline skill. Topic: our Q3 product launch. 60 seconds, 16:9, English, for B2B buyers.`
-3. Answer the choices at the start, in this order: script language, build engine, video format (aspect ratio, size, fps) and runtime first, skipping any your request already states; then the art family of the engine you picked; then the style inside that family, the voice, the sound source and where the pictures come from (these depend on the style); last, the run mode.
+3. Answer the choices at the start, in this order: script language, build engine, video format (aspect ratio, size, fps) and runtime first, skipping any your request already states; then the art family of the engine you picked; then the style inside that family, the voice, the sound source and where the pictures come from (these depend on the style); last, the run mode and whether captions are burned into the picture or shipped as an SRT file.
 4. Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
 5. To audit an existing video folder, ask Claude to recheck it. It reruns every gate and names the earliest failing stage.
 
@@ -103,7 +103,7 @@ FAIL board: scene 2 (normal) near 3<8, total 21<26
 GATE: 7 pass, 1 fail
 ```
 
-It checks fact ids and URLs, script citations, scene-detail counts and line coverage, digits and Latin letters in the reading text, voice clipping, silence and duration, scene length against voice, subtitle length and overlap, sound cue coverage, timing and licence entries, loudness, and the `look` stage: style card and character sheet fields, each scene's acting, expression and on-screen text against the style's rule, and each preview's palette, text contrast and empty areas. It cannot judge name pronunciation, joins between clips, Thai word breaks, tone, picture quality, or whether a drawing looks like the chosen style, so those stay manual. It needs Python 3.9+ and ffmpeg; `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy. File formats are in [`references/formats.md`](skills/VideoPipeline/references/formats.md).
+It checks fact ids and URLs, script citations, scene-detail counts and line coverage, digits and Latin letters in the reading text, voice clipping, silence, duration, abrupt line ends and stray or missing words at line ends (from an ASR transcript you supply), scene length against voice, subtitle length and overlap, sound cue coverage, timing and licence entries, loudness and how loud SFX, music and ambience are against the voice while speech plays, approvals A and B and the style proof answer recorded in `manifest.json`, the publish pack (title, description, AI disclosure, thumbnail, SRT, UTM links, licence log), and the `look` stage: style card and character sheet fields, each scene's acting, expression and on-screen text against the style's rule, and each preview's palette, text contrast and empty areas. It cannot judge name pronunciation, joins between clips, Thai word breaks, tone, picture quality, or whether a drawing looks like the chosen style, so those stay manual. It needs Python 3.9+ and ffmpeg; `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy. File formats are in [`references/formats.md`](skills/VideoPipeline/references/formats.md).
 
 ## Sound: music, ambience and effects
 

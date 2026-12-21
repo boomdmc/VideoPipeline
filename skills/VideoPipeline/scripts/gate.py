@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scripted gates for news-video-pipeline. Prints one short line per check.
 
-  python gate.py <workdir> [stage ...]     stages: facts script board look reading voice scene sub sound mix
+  python gate.py <workdir> [stage ...]     stages: facts script board look reading voice scene sub sound mix approvals publish
   python gate.py status <workdir>      which stage outputs exist and the next stage to do (resume after a stop; no gate run)
   python gate.py flat <image> [--grid 16x9] [--std 6]     flat empty area (>= 1/8 frame) in a still
   python gate.py sheet <video> <outdir> [--every 2] [--cols 3] [--rows 3] [--width 480]   contact sheets
@@ -526,6 +526,77 @@ def mix(w):
     report("mix", bad, msg)
 
 
+# ---------- approvals, stage 10: publish ----------
+def _cell(v):
+    return (v or "").strip().strip("|").strip()
+
+
+def approvals(w):
+    """Approval A and B recorded when the brief names an approver; the style proof answer recorded when it is on."""
+    m = json.loads((w / "manifest.json").read_text(encoding="utf-8"))
+    ap = _cell(brief_val(w, "approver")).lower()
+    bad, parts = [], []
+    named = bool(ap) and not re.match(r"(none|no\b|n/a|-|ไม่|无|没有)", ap)
+    if named:
+        rec = m.get("approvals") or {}
+        for k in ("A", "B"):
+            r = rec.get(k) or rec.get(k.lower())
+            if not isinstance(r, dict) or not r.get("who") or not r.get("when"):
+                bad.append(f"approval {k} not recorded in manifest.json approvals (needs who and when)")
+        parts.append("A and B recorded" if not bad else "")
+    else:
+        parts.append("no approver named")
+    proof = _cell(brief_val(w, "style proof stop")).lower()
+    scenes = list((w / "06_scene").glob("scene_*.mp4")) if (w / "06_scene").exists() else []
+    if scenes and not re.match(r"(off|no\b|ปิด|关)", proof):
+        sp = m.get("style_proof") or {}
+        if not (isinstance(sp, dict) and sp.get("answer") and sp.get("who") and sp.get("when")):
+            bad.append("style proof answer not recorded in manifest.json style_proof (answer, who, when)")
+        else:
+            parts.append("style proof recorded")
+    report("approvals", bad, "; ".join(x for x in parts if x))
+
+
+def publish(w):
+    """10_publish/publish.md: title, description, disclosure, thumbnail, SRT, UTM on links, full licence log."""
+    pd = w / "10_publish"
+    txt = (pd / "publish.md").read_text(encoding="utf-8")
+    low = txt.lower()
+    bad = []
+    heads = {h.strip().lower(): body for h, body in re.findall(r"(?m)^##\s+(.+?)\s*$\n((?:.*\n?)*?)(?=^##\s|\Z)", txt)}
+    for h in ("title", "description", "disclosure"):
+        if not (heads.get(h) or "").strip():
+            bad.append(f"publish.md has no '## {h.capitalize()}' section with text")
+    dis = heads.get("disclosure", "") + heads.get("description", "")
+    if not re.search(r"(?i)\bai\b|synthetic|generated|เอไอ|สังเคราะห์|ปัญญาประดิษฐ์|人工智能|合成", dis):
+        bad.append("no AI-voice disclosure in Disclosure or Description")
+    if not any(pd.glob("thumbnail.*")):
+        bad.append("10_publish/thumbnail.* missing")
+    if not (pd / "subs.srt").exists():
+        bad.append("10_publish/subs.srt missing")
+    urls = re.findall(r"https?://\S+", heads.get("description", ""))
+    if urls and not any("utm_" in u for u in urls):
+        bad.append("Description has links but none carries utm_ parameters")
+    lic = w / "licence.md"
+    if not lic.exists() or not lic.read_text(encoding="utf-8").strip():
+        bad.append("licence.md missing or empty")
+    else:
+        lt = lic.read_text(encoding="utf-8")
+        if not re.search(r"(?i)voice|เสียง|配音|vox|niwat|google|eleven|azure", lt):
+            bad.append("licence.md has no voice entry")
+        cues = w / "07_sound/cues.json"
+        if cues.exists():
+            try:
+                c = json.loads(cues.read_text(encoding="utf-8"))
+                files = {x.get("file") for k in ("music", "ambience", "sfx") for x in c.get(k, []) if isinstance(x, dict) and x.get("file")}
+                miss = sorted(f for f in files if f not in lt)
+                if miss:
+                    bad.append(f"licence.md misses {len(miss)} sound files, first {miss[0]}")
+            except Exception:
+                bad.append("07_sound/cues.json unreadable for the licence check")
+    report("publish", bad, "pack complete, licence log covers voice and every sound file")
+
+
 # ---------- helpers: flat area, contact sheet ----------
 def flat_info(img, grid="16x9", std=6.0):
     import numpy as np
@@ -830,11 +901,12 @@ def main(argv):
         sheet(argv[2], argv[3], int(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)))
     else:
         w = Path(argv[1])
-        order = ["facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix"]
+        order = ["facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix", "approvals", "publish"]
         want = argv[2:] or order
         need = {"facts": "01_news/facts.md", "script": "02_script/script.md", "board": "02_script/storyboard.json",
                 "look": None, "reading": "03_reading/reading.md", "voice": "04_voice/durations.json", "scene": "06_scene",
-                "sub": "07_sub/subs.srt", "sound": "07_sound/cues.json", "mix": "08_mix/final.mp4"}
+                "sub": "07_sub/subs.srt", "sound": "07_sound/cues.json", "mix": "08_mix/final.mp4",
+                "approvals": "manifest.json", "publish": "10_publish/publish.md"}
         ids, nums, scenes, dur = set(), [], [], {}
         for st in order:
             if st not in want:
@@ -855,6 +927,8 @@ def main(argv):
                 elif st == "sound":
                     sound(w, scenes) if scenes else print("SKIP sound: needs storyboard.json")
                 elif st == "mix": mix(w)
+                elif st == "approvals": approvals(w)
+                elif st == "publish": publish(w)
             except Exception as e:  # keep going, report once
                 out(False, st, f"error {type(e).__name__}: {e}")
     ok = sum(results)

@@ -18,7 +18,7 @@ After the user picks engine and style, one subagent reads the style file and sam
 
 - `palette`: 8-12 hex colours from the style file or sample, with shade and highlight tones. The preview check counts pixels near them.
 - `text_on_screen`: `none` (no readable word anywhere, signs and screens too: draw pictograms), `short` (one phrase, 40 chars) or `free`.
-- `captions`: `burn` (default) puts subtitles in the picture; `sidecar` ships the SRT only, for styles that forbid captions in the picture.
+- `captions`: `burn` (default) puts subtitles in the picture; `sidecar` ships the SRT only, for styles that forbid captions in the picture. The user chooses in Dialog 4; a style that forbids captions in the picture offers `sidecar` only.
 - `forbid` also lists sources or habits the engine bans (for example "synthesized SFX"): the sound chooser drops a source the card forbids.
 - `sample_assets`: what the style's own samples use: `code`, `generated` (AI illustration, background removed) or `mixed`.
 - `flat_std`: optional. Lower it (about 3) for fine paper grain so texture is not flagged as empty.

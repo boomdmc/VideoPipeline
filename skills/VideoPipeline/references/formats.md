@@ -51,3 +51,11 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 - `at` is seconds from the start of that scene and must fall inside the scene. `vol_db` is optional.
 - Music shorter than its scenes fails unless `"loop": true`.
 - Every entry needs `file` (in `07_sound/`) and `source`, and the file name must appear in `licence.md`.
+
+## manifest.json (approvals and style proof)
+
+`{"approvals": {"A": {"who": "name", "when": "2026-12-20"}, "B": {"who": "name", "when": "2026-12-21"}}, "style_proof": {"answer": "go on", "who": "user", "when": "2026-12-21"}}`. `gate.py approvals` needs A and B only when `brief.md` names an approver (an `Approver` line that is not none), and the style proof entry when scenes exist and the brief's `Style proof stop` is not off.
+
+## 10_publish/
+
+`publish.md` with `## Title`, `## Description` and `## Disclosure` sections (English headings whatever the video language; the AI-voice disclosure goes in Disclosure or Description; links in Description carry `utm_` parameters), plus `thumbnail.png` (or .jpg) and `subs.srt`. `licence.md` at the work folder root names the voice and every file listed in `cues.json`. `gate.py publish` checks all of it.
