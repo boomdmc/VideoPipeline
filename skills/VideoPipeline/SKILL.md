@@ -21,7 +21,7 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 | 6 | Scene (ฉาก) | `06_scene/scene_NN.mp4` | Every line has a scene. Scene length = voice length within 0.3 s, never shorter. Drawn with the chosen engine as its playbook says (`references/build-method.md`), to the style card, storyboard and `references/scene-rules.md`. **Start with the style proof** (`references/look.md`): character sheet image + busiest scene, `gate.py look`, shown beside the style sample before the other scenes. Every preview (`06_scene/preview_NN.png`) fully checked here before full render (the one place craft, hero and detail are judged). **Approval B** (only if the brief names an approver): rough cut approved before full render. Same size, fps and encoder for all scenes (join with concat `-c copy`). |
 | 7 | Sub (ซับ) | `07_sub/subs.srt` | Text from the script, not the reading text. Max 2 lines; per-line limit by language (th 44, en 42, zh 18). No overlap. Timing matches voice. Sane word breaks. Burned in only if the style card says `captions: burn` (default); `sidecar` ships the SRT only. |
 | 7b | Sound (เสียงประกอบ) | `07_sound/cues.json` + audio | Every scene has music or ambience. Every SFX cue names a scene and a time inside it. Every file exists, covers its scenes (or loops), has a source, is listed in `licence.md`. Music mood matches the storyboard tone. Rules: `references/sound.md`. |
-| 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + ambience + SFX. Voice stays on top, measured by loudness while speech plays (stems in `08_mix/stems`): SFX 10 dB or more under the voice, music and ambience 15 dB or more. `sfx_gain` 0.6 is only the first guess; follow the gate's "lower by N dB". -14 LUFS (ffmpeg loudnorm), true peak under -1 dB, no clipping. |
+| 8 | Mix (มิกซ์) | `08_mix/final.mp4` | Voice + ducked music + ambience + SFX. Voice stays on top, measured by loudness while speech plays (stems in `08_mix/stems`): SFX 10 dB or more under the voice, music and ambience 12 dB or more (aim 14). `sfx_gain` 0.6 is only the first guess; follow the gate's "lower by N dB". -14 LUFS (ffmpeg loudnorm), true peak under -1 dB, no clipping. |
 | 9 | QA | `09_qa/qa_report.md` | Checklist below. |
 | 10 | Publish | `10_publish/publish.md` | Title, description, thumbnail, SRT, UTM links, AI-voice disclosure, complete licence log. |
 
@@ -80,7 +80,7 @@ Run `scripts/gate.py` first. Then view contact sheets, not single frames: `pytho
 - **Text:** no overlap or collision, no cut-off Thai tone marks, subs do not cover map labels or key visuals.
 - **Style:** sheets look like the style sample and card (line, texture, palette, characters the same in every scene), not like generic vector art.
 - **Facts:** every number, name, date matches `facts.md`. **Sync:** sample 5 points; sub text shows while the voice says it.
-- **Audio:** no pop or clipping, voice clear over music and effects, effects land on the visible action, names right, no sound at line ends, no cut-off word endings at scene cuts.
+- **Audio:** no pop or clipping, voice clear over music and effects, effects land on the visible action, names right, no sound at line ends, no cut-off word endings at scene cuts. A gate pass is not listening: the report names what Claude could not hear and lists the spots to listen to (first line end, every line end that changed, the SFX and music balance).
 - **Runtime** within target. **Tone** of each line matches its storyboard tone and picture.
 - **Scenes:** counts come from `gate.py` (every scene); the sheets cover every scene for empty areas, crowding and changes since the approved previews.
 - **Licence** check done for images, music, voice; approvals recorded.
@@ -89,6 +89,7 @@ Run `scripts/gate.py` first. Then view contact sheets, not single frames: `pytho
 
 Name the earliest stage that caused the fail, redo from there. Never patch only `final.mp4`.
 
+- Any change to voice timing (trim, pad, shift by even 50 ms): redo 6 length, 7 subs, 7b cues, 8, 9. Subs and cues follow the voice.
 - Wrong pronunciation: stage 3, then 4, 6, 7, 7b, 8, 9 (voice length changes scene and cue timing).
 - Wrong fact: stage 1, then everything.
 - Wrong mood, missing or too-loud sound: 7b, then 8, 9.

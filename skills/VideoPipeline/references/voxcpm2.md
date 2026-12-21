@@ -30,6 +30,7 @@ Right after the stage 0 choices (so the voice is locked before the long run), re
 - After generation, transcribe every clip with `biodatlab/whisper-th-small-combined` (transformers ASR pipeline, language th). Compare the first 2-3 words and the whole line with `reading.md`. Write the transcript to a UTF-8 file (the Windows console cp874 garbles Thai).
 - On a mismatch, regenerate 3-4 times (same text, a leading comma, a comma after the first word). Keep the one whose transcript matches best with no extra words at the end.
 - The model can also add stray sound or invented words **after** the line (a mumble, a syllable). Compare the transcript's end with the reading text too, and save every transcript to `04_voice/asr.json` (`formats.md`). `gate.py voice` flags extra letters after the last words. Trim at the end of the last real word, or regenerate.
+- **Tails:** cut at the end of the last real word, then fade 60 ms of the real signal. Do not synthesise a tail (generated noise sounds like a hiss). If the raw tail past the word holds the stray sound, fade it out, never keep it.
 - Check the final trimmed clip again, and the first 6 s of the final mp4.
 - The ASR is only a hint (it always misreads words such as "จิตเภท" and unit words). In run-to-the-end mode do not wait: keep clips whose transcript matches, regenerate mismatches up to 4 times, and list any line still doubtful under "Please spot-check". At a checkpoint, the user's ear decides: send the fixed line and wait for a yes before rebuilding.
 

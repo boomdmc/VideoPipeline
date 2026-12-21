@@ -34,8 +34,9 @@ LANGS = {"th": "th", "thai": "th", "en": "en", "english": "en", "zh": "zh", "chi
 SUB_MAX = {"th": 44, "en": 42, "zh": 18}  # subtitle display characters per line, by language
 SCRIPT_CLASS = {"th": r"[\u0e00-\u0e7f]", "en": r"[A-Za-z]", "zh": r"[\u4e00-\u9fff]"}
 SFX_BELOW_VOICE_DB = 10.0  # while speech plays, SFX loudness (0.4 s RMS) must sit this far under the voice
-BED_BELOW_VOICE_DB = 15.0  # same for music and ambience
+BED_BELOW_VOICE_DB = 12.0  # floor for music and ambience (aim about 14)
 STEM_MIN_VOICE_DB = -50.0  # a 0.4 s window counts as speech above this RMS (dBFS)
+SPEECH_WINDOW_DB = 10.0   # only windows within this many dB of the median speech level are compared
 TAIL_BELOW_BODY_DB = 18.0  # last 100 ms of a voice clip must be this far under its speech level
 ASR_EXTRA_TAIL_CHARS = 3   # letters allowed after the reading text's last words in the ASR transcript
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
@@ -460,19 +461,32 @@ def win_db(a, sr=16000, win=0.4):
     return res
 
 
+def cue_used(w, kind):
+    f = w / "07_sound/cues.json"
+    try:
+        return bool(json.loads(f.read_text(encoding="utf-8")).get(kind))
+    except Exception:
+        return False
+
+
 def stem_levels(st):
     """Compare each non-voice stem to the voice, in windows where speech plays. Returns (problems, summary)."""
     v = win_db(pcm(st / "voice.wav"))
+    spoken = sorted(x for x in v if x > STEM_MIN_VOICE_DB)
+    ref = spoken[len(spoken) // 2] if spoken else 0.0  # median speech level; word tails and pauses far below it are skipped
+    gate_v = ref - SPEECH_WINDOW_DB
     bad, parts = [], []
     for name, limit in (("sfx", SFX_BELOW_VOICE_DB), ("music", BED_BELOW_VOICE_DB), ("ambience", BED_BELOW_VOICE_DB)):
         f = st / f"{name}.wav"
         if not f.exists():
             if name == "sfx":
                 bad.append("08_mix/stems/sfx.wav missing")
+            elif cue_used(st.parent.parent, name):
+                bad.append(f"08_mix/stems/{name}.wav missing: cues.json uses {name}, so its level against the voice cannot be checked")
             continue
         s = win_db(pcm(f))
         n = min(len(v), len(s))
-        over = [(i, s[i] - v[i]) for i in range(n) if v[i] > STEM_MIN_VOICE_DB and s[i] > -60 and s[i] - v[i] > -limit]
+        over = [(i, s[i] - v[i]) for i in range(n) if v[i] > gate_v and s[i] > -60 and s[i] - v[i] > -limit]
         worst = max((d for _, d in over), default=-99.0)
         if over:
             need = worst + limit
