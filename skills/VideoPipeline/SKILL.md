@@ -11,7 +11,7 @@ Fixed order. Never skip a stage. Never advance until its gate passes.
 
 | # | Stage | Output | Gate (must pass) |
 |---|-------|--------|------------------|
-| 0 | Brief (บรีฟ) | `00_brief/brief.md`, `style.json` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, approver, data class, licence plan, and the choices in the order of `## Run mode` (language, engine, run mode; then style, voice, sound, asset source). Voice, sound and asset source record commercial-use status; never store a key. The chosen style becomes the style card `00_brief/style.json` (`references/look.md`). |
+| 0 | Brief (บรีฟ) | `00_brief/brief.md`, `style.json` | Written: goal + one KPI, audience, CTA, runtime, aspect ratio, language, tone, approver, data class, licence plan, and the choices of `## Run mode`, asked in its order (language, engine, format, runtime; then style, voice, sound, asset source; then run mode). Voice, sound and asset source record commercial-use status; never store a key. The chosen style becomes the style card `00_brief/style.json` (`references/look.md`). |
 | 1 | Facts (ข่าว) | `01_news/facts.md` | Each fact has id, source URL, date. Internal claims also an owner sign-off. Key facts have 2+ sources. |
 | 2 | Script (บท) | `02_script/script.md` | Numbered lines in the chosen language, each citing fact id(s); no claim without one. Fits runtime. **Approval A** (brand/legal) if the brief names an approver. |
 | 2b | Storyboard (สตอรี่บอร์ด) | `02_script/storyboard.json` | One entry per scene: visual and camera, on-screen elements, hero, `acting`, `expression`, `screen_text`, **every detail item (รายละเอียดประกอบฉาก) written out one by one in four layers**, script line no., voice tone, duration, SFX/music. Counts come from the lists. Every script line is in exactly one scene. A scene below the "Scene detail" minimums fails. This file is the single source of truth: scene code reads items from it. Recurring characters get `00_brief/characters.json` (`references/look.md`). Fields: `references/formats.md`. Rules: `references/scene-rules.md`. |
@@ -61,7 +61,9 @@ Shell habits that keep permission prompts rare: work only inside `work/<slug>/` 
 
 ## Mode A: Run
 
-Read the manifest, find the first stage not done, do it, run its gate, write the result. On a fail, fix inside the stage and rerun; never advance on a fail. Repeat to stage 10.
+Run `python scripts/gate.py status work/<slug>` (files are the truth; the manifest can be stale), start at its NEXT stage, do it, run its gate, write the result. On a fail, fix inside the stage and rerun; never advance on a fail. Repeat to stage 10.
+
+**Resume after any stop** (usage limit, closed session, crash): nothing is lost, because every stage writes its output to disk before the next starts and every scene is its own file. Start a new session, give the work folder, and continue from `status`. Re-render only scene files that are missing or fail the gate. Never redo a stage whose output exists and passes. A usage limit stops Claude until it resets and nothing in the skill can wake it; resume by hand, or schedule a task for the reset time (README, "If a run stops").
 
 ## Mode B: Recheck an existing video
 
@@ -99,6 +101,7 @@ Name the earliest stage that caused the fail, redo from there. Never patch only 
 - Engine research (the biggest text cost): one subagent, for the engine the user picked only, reply in 10 lines or fewer. Give every stage subagent the same limit. Never paste whole READMEs.
 - Stage files are tables or bullets. Manifest notes are one line. Keep large output (ffmpeg, scrape, ASR) in files and read the tail.
 - Images cost the most: contact sheets at reduced size, full size only for hero crops and anything a sheet or script flags; several small crops on one sheet.
+- Hand mechanical work (source search, ASR, log tails, link checks) to a subagent on a cheaper model that returns 10 lines; keep storyboard, drawing and every picture judgement on the main model.
 - Use `scripts/gate.py` instead of reading files or logs. Do not re-read files you just wrote or recap between stages. After a fix, rerun only the failed stage's gate and later stages.
 
 ## Done means

@@ -2,6 +2,7 @@
 """Scripted gates for news-video-pipeline. Prints one short line per check.
 
   python gate.py <workdir> [stage ...]     stages: facts script board look reading voice scene sub sound mix
+  python gate.py status <workdir>      which stage outputs exist and the next stage to do (resume after a stop; no gate run)
   python gate.py flat <image> [--grid 16x9] [--std 6]     flat empty area (>= 1/8 frame) in a still
   python gate.py sheet <video> <outdir> [--every 2] [--cols 3] [--rows 3] [--width 480]   contact sheets
   python gate.py palette <image> <style.json>      share of pixels near the style card palette
@@ -656,11 +657,48 @@ def opt(args, name, default):
     return args[args.index(name) + 1] if name in args else default
 
 
+def status(w):
+    """List which stage outputs exist. Files are the truth, not manifest.json. Run the gates for pass/fail."""
+    w = Path(w)
+    rows = [("0", "brief", ["00_brief/brief.md", "00_brief/style.json"]), ("1", "facts", ["01_news/facts.md"]),
+            ("2", "script", ["02_script/script.md"]), ("2b", "storyboard", ["02_script/storyboard.json"]),
+            ("3", "reading", ["03_reading/reading.md"]), ("4", "voice", ["04_voice/durations.json"]),
+            ("5", "map", None), ("6", "scene", "scenes"), ("7", "sub", ["07_sub/subs.srt"]),
+            ("7b", "sound", ["07_sound/cues.json"]), ("8", "mix", ["08_mix/final.mp4"]),
+            ("9", "qa", ["09_qa/qa_report.md"]), ("10", "publish", ["10_publish/publish.md"])]
+    nxt = None
+    for no, name, need in rows:
+        if need is None:
+            have = any((w / "05_map").glob("*.png")) if (w / "05_map").exists() else False
+            print(f"{no:>3} {name:<10} {'done' if have else 'none (skip if the script names no places)'}")
+            continue
+        if need == "scenes":
+            total = None
+            sb = w / "02_script/storyboard.json"
+            if sb.exists():
+                try:
+                    d = json.loads(sb.read_text(encoding="utf-8"))
+                    total = len(d["scenes"] if isinstance(d, dict) else d)
+                except Exception:
+                    pass
+            n = len(list((w / "06_scene").glob("scene_*.mp4"))) if (w / "06_scene").exists() else 0
+            ok = total is not None and n >= total
+            print(f"{no:>3} {name:<10} {'done' if ok else 'todo'} ({n}/{total if total is not None else '?'} scene files)")
+        else:
+            ok = all((w / f).exists() for f in need)
+            print(f"{no:>3} {name:<10} {'done' if ok else 'todo'}")
+        if not ok and nxt is None:
+            nxt = f"{no} {name}"
+    print(f"NEXT: {nxt or 'none, all outputs exist (run the gates, then stage 9 and 10 checks)'}")
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
-    if argv[1] == "flat":
+    if argv[1] == "status":
+        status(argv[2])
+    elif argv[1] == "flat":
         flat(argv[2], opt(argv, "--grid", "16x9"), float(opt(argv, "--std", 6)))
     elif argv[1] == "palette":
         st = json.loads(Path(argv[3]).read_text(encoding="utf-8"))

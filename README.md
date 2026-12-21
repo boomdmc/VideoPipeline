@@ -63,6 +63,12 @@ Claude works in a folder `work/<slug>/` with one sub-folder per stage and a `man
 - **Scene detail is never traded away.** Scene detail minimums apply to every scene on every run, including when saving tokens.
 - **Recheck mode.** Point the pipeline at an existing video and it reruns every gate from stage 1 and reports the earliest failing stage.
 
+## If a run stops
+
+Every stage writes its output to disk before the next one starts, and every scene is its own file, so a stop loses nothing: a usage limit, a closed window or a crash. To continue, open a new session, name the work folder and ask Claude to resume. It runs `python scripts/gate.py status work/<slug>` (which lists the stage files that exist and the next stage), then carries on from there and re-renders only scenes that are missing or fail their gate.
+
+A usage limit stops Claude until it resets, and a skill cannot wake itself. If you want the run to continue by itself after the reset, schedule a task for that time with the prompt "Resume the VideoPipeline run in work/<slug>" (for example with the scheduled tasks of the Claude app or the `/schedule` skill). This is untested here, and a scheduled run still needs the tools and permissions of your own setup.
+
 ## Running without constant approvals
 
 The pipeline asks all its questions at the start: voice and its details, sound source, build method and run mode. For VoxCPM2 it also renders three candidate voices (A, B, C) for you to pick. After that it runs to the end. It stops only for a gate that keeps failing, a licence or commercial-use block, a missing key or tool, and approvals A and B when the brief names an approver. Doubtful calls it would otherwise ask about (a VoxCPM2 line, a name's pronunciation, music mood) are listed under "Please spot-check" in the final report. If you prefer to hear or see certain steps, choose "pause at checkpoints" and name them.
