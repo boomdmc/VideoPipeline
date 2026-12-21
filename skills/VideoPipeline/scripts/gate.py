@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Scripted gates for news-video-pipeline. Prints one short line per check.
 
-  python gate.py <workdir> [stage ...]     stages: facts script board reading voice scene sub sound mix
+  python gate.py <workdir> [stage ...]     stages: facts script board look reading voice scene sub sound mix
   python gate.py flat <image> [--grid 16x9] [--std 6]     flat empty area (>= 1/8 frame) in a still
   python gate.py sheet <video> <outdir> [--every 2] [--cols 3] [--rows 3] [--width 480]   contact sheets
+  python gate.py palette <image> <style.json>      share of pixels near the style card palette
+  python gate.py contrast <image> x,y,w,h [--large]   text contrast in a box (pixels, or fractions of the frame)
 
-Needs python 3.9+ and ffmpeg/ffprobe on PATH. `flat` also needs Pillow and numpy.
+Needs python 3.9+ and ffmpeg/ffprobe on PATH. `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy.
 Exit code 1 if any check fails. Prints line numbers, never Thai text (Windows console safe).
 """
 import json, re, subprocess, sys
@@ -21,6 +23,10 @@ MIN = {  # scene detail minimums per layer (from references/scene-rules.md)
     "wide": {"far": 5, "mid": 8, "near": 8, "fx": 5, "total": 40},
     "closeup": {"far": 3, "mid": 3, "near": 6, "fx": 5, "total": 0},
 }
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+TEXT_RULES, SAMPLE_ASSETS, ASSET_SOURCES = ("none", "short", "free"), ("code", "generated", "mixed"), ("code", "generated", "supplied")
+PALETTE_DIST, PALETTE_MIN = 70, 0.55  # RGB distance to the nearest palette colour; share of pixels that must be that close
+CONTRAST_MIN, CONTRAST_LARGE = 4.5, 3.0  # WCAG ratios for normal and large text
 SFX_BELOW_VOICE_DB = 3.0  # default: SFX stem peak must sit at least this far under the voice stem peak
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
 results = []
@@ -337,12 +343,9 @@ def mix(w):
 
 
 # ---------- helpers: flat area, contact sheet ----------
-def flat(img, grid="16x9", std=6.0):
-    try:
-        import numpy as np
-        from PIL import Image
-    except ImportError:
-        return out(False, "flat", "needs Pillow and numpy")
+def flat_info(img, grid="16x9", std=6.0):
+    import numpy as np
+    from PIL import Image
     gx, gy = (int(x) for x in grid.lower().split("x"))
     a = np.asarray(Image.open(img).convert("L").resize((gx * 40, gy * 40)), dtype=float)
     cell = np.zeros((gy, gx), bool)
@@ -364,13 +367,207 @@ def flat(img, grid="16x9", std=6.0):
                             stack.append((ny, nx))
                 if len(comp) > worst[0]:
                     worst = (len(comp), comp)
-    frac = worst[0] / (gx * gy)
-    if frac >= 1 / 8:
+    box = None
+    if worst[1]:
         ys, xs = [c[0] for c in worst[1]], [c[1] for c in worst[1]]
         box = f"x {min(xs)/gx:.2f}-{(max(xs)+1)/gx:.2f}, y {min(ys)/gy:.2f}-{(max(ys)+1)/gy:.2f}"
+    return worst[0] / (gx * gy), box
+
+
+def flat(img, grid="16x9", std=6.0):
+    try:
+        import numpy, PIL  # noqa: F401
+    except ImportError:
+        return out(False, "flat", "needs Pillow and numpy")
+    frac, box = flat_info(img, grid, std)
+    if frac >= 1 / 8:
         out(False, "flat", f"empty area {frac:.0%} of frame at {box}: look at this crop")
     else:
         out(True, "flat", f"largest flat area {frac:.0%} (limit 12%)")
+
+
+def hex_rgb(h):
+    return tuple(int(h[k:k + 2], 16) for k in (1, 3, 5))
+
+
+def palette_frac(img, palette, dist=PALETTE_DIST):
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(img).convert("RGB").resize((192, 108)), dtype=float).reshape(-1, 3)
+    P = np.array([hex_rgb(c) for c in palette], dtype=float)
+    d = np.sqrt(((a[:, None, :] - P[None, :, :]) ** 2).sum(axis=2)).min(axis=1)
+    return float((d <= dist).mean())
+
+
+def rel_lum(rgb):
+    def f(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (f(c) for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def text_contrast(img, box):
+    """WCAG ratio between the two dominant tones in a box (Otsu split on brightness). Returns (ratio, why_not)."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(img).convert("RGB")
+    W, H = im.size
+    x, y, bw, bh = box
+    if max(box) <= 1.0:
+        x, y, bw, bh = x * W, y * H, bw * W, bh * H
+    a = np.asarray(im.crop((int(x), int(y), int(x + bw), int(y + bh))), dtype=float)
+    if a.size == 0:
+        return None, "box is outside the image"
+    px = a.reshape(-1, 3)
+    g = px.mean(axis=1)
+    hist, _ = np.histogram(g, bins=256, range=(0, 255))
+    total, sum_all, wb, sb, best, thr = g.size, (np.arange(256) * hist).sum(), 0, 0.0, 0.0, 127
+    for k in range(256):
+        wb += hist[k]
+        wf = total - wb
+        if wb == 0:
+            continue
+        if wf == 0:
+            break
+        sb += k * hist[k]
+        v = wb * wf * (sb / wb - (sum_all - sb) / wf) ** 2
+        if v > best:
+            best, thr = v, k
+    hi, lo = px[g > thr], px[g <= thr]
+    if len(hi) < 0.005 * total or len(lo) < 0.005 * total:
+        return None, "no text-like contrast in the box (text missing or box wrong)"
+    l1, l2 = sorted((rel_lum(hi.mean(axis=0)), rel_lum(lo.mean(axis=0))), reverse=True)
+    return (l1 + 0.05) / (l2 + 0.05), ""
+
+
+# ---------- stage 2b/6: look (style card, characters, previews) ----------
+def style_card(w):
+    p = w / "00_brief/style.json"
+    if not p.exists():
+        return None, ["00_brief/style.json missing (style card: references/look.md)"]
+    try:
+        s = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:
+        return None, [f"style.json is not valid JSON ({e})"]
+    bad = [f"style.json missing '{k}'" for k in ("engine", "style", "line", "texture") if not str(s.get(k, "")).strip()]
+    pal = s.get("palette", [])
+    if len(pal) < 4 or not all(isinstance(c, str) and HEX.match(c) for c in pal):
+        bad.append("style.json palette needs 4+ colours written like #A5AF9D")
+    for k, ok in (("text_on_screen", TEXT_RULES), ("sample_assets", SAMPLE_ASSETS), ("asset_source", ASSET_SOURCES)):
+        if s.get(k) not in ok:
+            bad.append(f"style.json {k} must be one of {'/'.join(ok)}")
+    if "flat_std" in s and not isinstance(s["flat_std"], (int, float)):
+        bad.append("style.json flat_std must be a number (default 6; use about 3 for fine paper grain)")
+    if s.get("sample_assets") in ("generated", "mixed") and s.get("asset_source") == "code" and s.get("lower_quality_accepted") is not True:
+        bad.append("style sample uses generated art but scenes are drawn in code: the user must accept lower quality (lower_quality_accepted) or choose another asset source")
+    return s, bad
+
+
+def characters(w):
+    p = w / "00_brief/characters.json"
+    if not p.exists():
+        return {}, ["00_brief/characters.json missing (character sheet: references/look.md)"]
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:
+        return {}, [f"characters.json is not valid JSON ({e})"]
+    bad, by_name = [], {}
+    for c in data.get("characters", []):
+        name = str(c.get("name", "")).strip()
+        if not name:
+            bad.append("a character has no name")
+            continue
+        by_name[name.lower()] = c
+        parts, kind, hero = c.get("parts", []), c.get("kind"), bool(c.get("hero"))
+        zs = [x.get("z") for x in parts]
+        if not all(isinstance(z, int) for z in zs) or len(set(zs)) != len(zs):
+            bad.append(f"{name}: every part needs its own whole-number z (back to front)")
+        need = 30 if hero and kind in ("person", "animal") else 15
+        if len(parts) < need:
+            bad.append(f"{name}: {len(parts)} parts, needs {need}")
+        if hero and kind in ("person", "animal") and len(c.get("expressions", [])) < 5:
+            bad.append(f"{name}: hero needs 5+ expressions")
+        if kind == "person" and not str(c.get("head_to_body", "")).strip():
+            bad.append(f"{name}: no head_to_body ratio")
+        for x in parts:
+            if re.search(r"hair|beard", str(x.get("name", "")).lower()) and not re.search(r"behind|in front", str(x.get("note", "")).lower()):
+                bad.append(f"{name}: part '{x.get('name')}' must say in its note whether it sits behind or in front of the body")
+    return by_name, bad
+
+
+def txt_of(t):
+    return t if isinstance(t, str) else str(t.get("text", ""))
+
+
+def look(w, scenes):
+    style, bad = style_card(w)
+    chars, b = characters(w)
+    bad += b
+    if not scenes:
+        sp = w / "02_script/storyboard.json"
+        if sp.exists():
+            d = json.loads(sp.read_text(encoding="utf-8"))
+            scenes = d["scenes"] if isinstance(d, dict) else d
+    rule = style.get("text_on_screen") if style else None
+    for s in scenes:
+        no = s.get("no")
+        if not str(s.get("acting", "")).strip():
+            bad.append(f"scene {no} has no acting (hero pose or action)")
+        c = chars.get(str(s.get("hero", "")).strip().lower())
+        ex = str(s.get("expression", "")).strip()
+        if c and c.get("expressions") and ex not in c["expressions"]:
+            bad.append(f"scene {no} expression '{ex}' is not on {c['name']}'s sheet")
+        st = s.get("screen_text", [])
+        if not isinstance(st, list):
+            bad.append(f"scene {no} screen_text must be a list")
+            continue
+        if rule == "none" and st:
+            bad.append(f"scene {no} has readable text but the style allows none (screens and signs too: use pictograms)")
+        if rule == "short" and (len(st) > 1 or any(disp_len(txt_of(x)) > 40 for x in st)):
+            bad.append(f"scene {no} text over the style's limit (one phrase, 40 chars)")
+    prev, started = {}, False
+    for s in scenes:
+        no = s.get("no")
+        img, mp4 = w / f"06_scene/preview_{no:02d}.png", w / f"06_scene/scene_{no:02d}.mp4"
+        if img.exists():
+            prev[no] = img
+        elif mp4.exists():
+            bad.append(f"scene {no} has no preview_{no:02d}.png")
+        started = started or img.exists() or mp4.exists()
+    if started and any(c.get("hero") for c in chars.values()) and not (w / "00_brief/character_sheet.png").exists():
+        bad.append("00_brief/character_sheet.png missing (every hero, all expressions, on one image)")
+    if prev:
+        try:
+            import numpy, PIL  # noqa: F401
+        except ImportError:
+            bad.append("previews need Pillow and numpy to be checked")
+            prev = {}
+    pal_ok = style and len(style.get("palette", [])) >= 4 and all(isinstance(c, str) and HEX.match(c) for c in style["palette"])
+    for s in scenes:
+        no, img = s.get("no"), prev.get(s.get("no"))
+        if not img:
+            continue
+        if pal_ok:
+            f = palette_frac(img, style["palette"])
+            if f < PALETTE_MIN:
+                bad.append(f"scene {no} only {f:.0%} of pixels near the style palette (min {PALETTE_MIN:.0%})")
+        for x in s.get("screen_text", []) if isinstance(s.get("screen_text"), list) else []:
+            box = x.get("box") if isinstance(x, dict) else None
+            if not box:
+                bad.append(f"scene {no} screen_text has no box [x,y,w,h]")
+                continue
+            r, why = text_contrast(img, box)
+            need = CONTRAST_LARGE if x.get("large") else CONTRAST_MIN
+            if r is None:
+                bad.append(f"scene {no} text box: {why}")
+            elif r < need:
+                bad.append(f"scene {no} text contrast {r:.1f}:1, needs {need}:1")
+        fstd = style.get("flat_std", 6) if style and isinstance(style.get("flat_std", 6), (int, float)) else 6
+        fr, box = flat_info(img, std=float(fstd))
+        if fr >= 1 / 8:
+            bad.append(f"scene {no} empty area {fr:.0%} at {box}")
+    report("look", bad, f"style card, {len(chars)} characters, {len(prev)} previews (palette, text contrast, empty areas). Match to the style sample: by eye at the style proof")
 
 
 def sheet(video, outdir, every=2, cols=3, rows=3, width=480):
@@ -392,25 +589,35 @@ def main(argv):
         return 2
     if argv[1] == "flat":
         flat(argv[2], opt(argv, "--grid", "16x9"), float(opt(argv, "--std", 6)))
+    elif argv[1] == "palette":
+        st = json.loads(Path(argv[3]).read_text(encoding="utf-8"))
+        f = palette_frac(argv[2], st["palette"])
+        out(f >= PALETTE_MIN, "palette", f"{f:.0%} of pixels near the style palette (min {PALETTE_MIN:.0%})")
+    elif argv[1] == "contrast":
+        r, why = text_contrast(argv[2], [float(v) for v in argv[3].split(",")])
+        need = CONTRAST_LARGE if "--large" in argv else CONTRAST_MIN
+        out(r is not None and r >= need, "contrast", why if r is None else f"{r:.1f}:1 (needs {need}:1)")
     elif argv[1] == "sheet":
         sheet(argv[2], argv[3], int(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)))
     else:
         w = Path(argv[1])
-        want = argv[2:] or ["facts", "script", "board", "reading", "voice", "scene", "sub", "sound", "mix"]
+        order = ["facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix"]
+        want = argv[2:] or order
         need = {"facts": "01_news/facts.md", "script": "02_script/script.md", "board": "02_script/storyboard.json",
-                "reading": "03_reading/reading.md", "voice": "04_voice/durations.json", "scene": "06_scene",
+                "look": None, "reading": "03_reading/reading.md", "voice": "04_voice/durations.json", "scene": "06_scene",
                 "sub": "07_sub/subs.srt", "sound": "07_sound/cues.json", "mix": "08_mix/final.mp4"}
         ids, nums, scenes, dur = set(), [], [], {}
-        for st in ["facts", "script", "board", "reading", "voice", "scene", "sub", "sound", "mix"]:
+        for st in order:
             if st not in want:
                 continue
-            if not (w / need[st]).exists():
+            if need[st] and not (w / need[st]).exists():
                 print(f"SKIP {st}: {need[st]} not found")
                 continue
             try:
                 if st == "facts": ids = facts(w)
                 elif st == "script": nums = script(w, ids)
                 elif st == "board": scenes = board(w, nums)
+                elif st == "look": look(w, scenes)
                 elif st == "reading": reading(w, nums)
                 elif st == "voice": dur = voice(w, nums)
                 elif st == "scene":

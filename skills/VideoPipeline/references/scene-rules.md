@@ -31,7 +31,7 @@ Every scene is packed and cinematic, never bare. Plan and list items at 2b, draw
 
 **Motion:** at least 3 separate moving or flickering items per scene. Frames are never static.
 
-**Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the brief's palette and style rules. Never copy a known character, logo or brand.
+**Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the style card (`00_brief/style.json`): palette, line, texture, forbidden things, text rule. Never copy a known character, logo or brand.
 
 **Storyboard record:** `storyboard.json` lists every item by name, per layer, per scene (fields in `formats.md`). `scripts/gate.py board` computes the counts. A scene below the minimums fails 2b. Scene code reads items from this file, so the list is never written twice.
 
@@ -48,13 +48,13 @@ A plain rectangle, circle or triangle standing in for an object is a fail.
 - **Animals:** correct anatomy from a real reference pose, believable gait, shadow.
 - **Vehicles:** curved panels, window reflection, wheels with tyre, rim and hub, lights, mirrors, plate, door seams.
 - **Buildings and plants:** window frames, doors, roofs, signs, vents; leaves of varied shapes, never a circle on a stick.
-- Style stays consistent across the film. Detail adds richness, it does not change style.
+- Style stays consistent across the film and follows the style card. Detail adds richness, it does not change style.
 
 ## 3. Hero: the main subject of every scene
 
 The hero is the most detailed and best-looking thing in the frame. Never a stick figure, blob or stack of plain shapes. Stricter than rule 2.
 
-- **Record:** name the hero per scene in `storyboard.json` (scene no., hero, pose or action, expression or state). A recurring hero gets one character sheet in `00_brief/characters.md`: proportions, face, hair, skin or fur, outfit and colours, accessories, props, and how dirt, damage or mood change. Draw from the sheet every time.
+- **Record:** name the hero per scene in `storyboard.json` with `acting` (pose or action) and `expression` (from the sheet). A recurring hero gets one entry in `00_brief/characters.json` and a `character_sheet.png` (parts back to front, expressions, proportions; format and checks in `references/look.md`). Draw from the sheet every time; never redraw a character per scene.
 - **Parts:** 30+ for a person or animal (head, face with eyes, brows, nose, mouth, ears, hair in several masses, neck, shoulders, torso, arms, hands with fingers, legs, feet, clothes with collar, sleeves, folds, seams, pockets, belt, bag, props held correctly).
 - **Face:** readable emotion that fits the story beat.
 - **Acting:** the pose tells the beat at a glance; hands and body do something.
@@ -64,9 +64,9 @@ The hero is the most detailed and best-looking thing in the frame. Never a stick
 
 ## Checks (stage 6, before full render; stage 9 only compares the final against these)
 
-1. One preview still per scene, plus 2-3 frames of the busiest scenes. View all stills on contact sheets first.
+1. One preview still per scene saved as `06_scene/preview_NN.png`, plus 2-3 frames of the busiest scenes. View all stills on contact sheets first.
 2. Counts: `scripts/gate.py board` covers every scene. Confirm the drawn items match the list.
-3. Empty areas: run `python scripts/gate.py flat <still>` on every scene's still and open only the flagged region. Also look for clutter hiding the subject and text or label collisions (lower-thirds, route lines, signs, subtitles).
+3. Empty areas, palette and text contrast: `python scripts/gate.py look` checks every `preview_NN.png` (`gate.py flat <still>` checks one image). Open only the flagged region. Also look for clutter hiding the subject and text or label collisions (lower-thirds, route lines, signs, subtitles).
 4. Full-size crop of every hero (one image each), and at least 3 random items per scene. Put the 3 item crops of one scene on one sheet; crops are small, so no detail is lost. Ask: reads without a label? silhouette right? has its parts, shading, wear? Hero: stiff, flat, simplified, off the character sheet, or less detailed than its props means fail.
 5. Fail goes back to 2b (list, key parts, hero, sheet) or 6 (redraw). Note the fix in the storyboard.
 

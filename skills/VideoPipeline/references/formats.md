@@ -7,6 +7,8 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 | `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Optional fifth column: owner sign-off. |
 | `02_script/script.md` | One numbered line each, ending with fact ids: `1. script text [F1,F2]`. Lines run 1..N. |
 | `02_script/storyboard.json` | See below. |
+| `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. |
+| `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. |
 | `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. `#` lines and blank lines are ignored. Only the text before ` \| ` is checked. |
 | `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`. |
 | `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no`. |
@@ -22,6 +24,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 {"scenes": [
   {"no": 1, "type": "wide", "hero": "who or what the shot is about", "lines": [1, 2],
    "visual": "camera and framing", "tone": "voice tone", "duration": 3.5, "sfx": "...",
+   "acting": "leans in, points at the screen", "expression": "worried", "screen_text": [],
    "layers": {"far": ["item", "..."], "mid": ["..."], "near": ["..."], "fx": ["..."]}}
 ]}
 ```
@@ -30,7 +33,8 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 - Minimums checked: normal 5/8/8/5 items (far/mid/near/fx), total 26; wide the same layers, total 40; closeup 3/3/6/5.
 - One entry per item, named specifically ("rusted shutter with graffiti", not "building"). The scene code draws from this list.
 - Every script line number appears in exactly one scene.
-- Extra fields (visual, tone, duration, sfx, on-screen text) are free-form; the gate ignores them.
+- `acting` is required. `expression` must be on the hero's sheet when `hero` equals a character `name`. `screen_text` is `[]` or `{"text", "box": [x,y,w,h], "large"}` entries and must respect the style's `text_on_screen` rule (`references/look.md`).
+- Other fields (visual, tone, duration, sfx) are free-form; the gate ignores them.
 
 ## cues.json
 

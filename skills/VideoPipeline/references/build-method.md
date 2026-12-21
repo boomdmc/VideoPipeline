@@ -12,10 +12,10 @@ Read once at stage 0. The user has four candidate engines for drawing and render
 ## How to choose
 
 1. Read the brief: goal, audience, aspect ratio, runtime, tone, brand rules.
-2. Read each candidate's README gallery and the one style file per shortlisted look, not whole repos. Give this to one subagent per engine, each returning at most 10 lines (style names, preview link, style-file link, one-line fit), so raw READMEs never enter the main context.
+2. Read each candidate's README gallery and the one style file per shortlisted look, not whole repos. Give this to one subagent per engine, each returning at most 10 lines (style names, preview link, style-file link, palette hex list, whether the sample art is generated or drawn in code, the style's text-on-screen rule, one-line fit), so raw READMEs never enter the main context.
 3. Show the user 2-3 options. **Every option carries its own links** (see below).
-4. The user picks. Record in `brief.md`: engine, style, repo commit hash, extra installs.
-5. Try one scene first. If it fails the checks below, go back to step 3.
+4. The user picks. Record in `brief.md`: engine, style, repo commit hash, extra installs. Write the style card `00_brief/style.json` and ask the asset source (`references/look.md`).
+5. The style proof at the start of stage 6 (`references/look.md`) is the trial scene. If it fails the checks below or the user rejects it, go back to step 3.
 
 ## Links for each option
 
