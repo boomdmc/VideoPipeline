@@ -197,6 +197,10 @@ skills/VideoPipeline/
 
 Claude reads the core file on every run and a reference file only when a stage needs it, once per video. Only the voice file that matches the chosen voice is read. Engine research is handed to subagents that return a short summary, so raw READMEs stay out of the main context. Rough estimates from character counts, not measured with a tokenizer: the text loaded at the start is about two thirds of the original single file (about 3,400 against 5,200 tokens), but a full run that reads every reference it needs is about twice that file (about 10,400 to 11,200 tokens), because the pipeline now does much more (choosers, sound, scripted gates, style matching). The saving is meant to come from elsewhere: checks done by script instead of read by Claude, and far fewer images viewed. That saving has not been measured on a real video.
 
+## License
+
+[MIT](LICENSE). The scene engines, voices and sound sources you choose have their own licences; the pipeline records them in `licence.md` for each video.
+
 ## Limits
 
 - Estimated cost of the skill text, from character counts and not a tokenizer: about 3,000 tokens at the start of a run and about 11,000 for a full run including one engine playbook (the original single-file skill was about 5,200, so the skill text itself is now larger because of the added features). Savings come from viewing fewer images and from scripts doing the checks, and those are not yet measured on a real video.
