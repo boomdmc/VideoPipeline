@@ -7,6 +7,7 @@
   python gate.py palette <image> <style.json>      share of pixels near the style card palette
   python gate.py contrast <image> x,y,w,h [--large]   text contrast in a box (pixels, or fractions of the frame)
 
+The script language is read from a `language: th|en|zh` line in 00_brief/brief.md (default th).
 Needs python 3.9+ and ffmpeg/ffprobe on PATH. `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy.
 Exit code 1 if any check fails. Prints line numbers, never Thai text (Windows console safe).
 """
@@ -27,6 +28,9 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 TEXT_RULES, SAMPLE_ASSETS, ASSET_SOURCES = ("none", "short", "free"), ("code", "generated", "mixed"), ("code", "generated", "supplied")
 PALETTE_DIST, PALETTE_MIN = 70, 0.55  # RGB distance to the nearest palette colour; share of pixels that must be that close
 CONTRAST_MIN, CONTRAST_LARGE = 4.5, 3.0  # WCAG ratios for normal and large text
+LANGS = {"th": "th", "thai": "th", "en": "en", "english": "en", "zh": "zh", "chinese": "zh", "mandarin": "zh"}
+SUB_MAX = {"th": 44, "en": 42, "zh": 18}  # subtitle display characters per line, by language
+SCRIPT_CLASS = {"th": r"[\u0e00-\u0e7f]", "en": r"[A-Za-z]", "zh": r"[\u4e00-\u9fff]"}
 SFX_BELOW_VOICE_DB = 3.0  # default: SFX stem peak must sit at least this far under the voice stem peak
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
 results = []
@@ -61,6 +65,17 @@ def duration(path):
 
 def read_lines(path):
     return [l.rstrip("\n") for l in Path(path).read_text(encoding="utf-8").splitlines()]
+
+
+def lang_of(w):
+    """(code, problem). Reads 'language: th|en|zh' from 00_brief/brief.md; default th."""
+    p = w / "00_brief/brief.md"
+    if p.exists():
+        m = re.search(r"^\W*language\W*[:=|]\s*([A-Za-z]+)", p.read_text(encoding="utf-8"), re.I | re.M)
+        if m:
+            code = LANGS.get(m.group(1).lower())
+            return (code, None) if code else ("th", f"brief language '{m.group(1)}' must be th, en or zh")
+    return "th", None
 
 
 # ---------- stage 1: facts ----------
@@ -102,7 +117,17 @@ def script(w, fact_ids):
                 bad.append(f"line {m.group(1)} cites unknown {fid}")
     if nums != list(range(1, len(nums) + 1)):
         bad.append("line numbers not 1..N in order")
-    report("script", bad, f"{len(nums)} lines")
+    lang, problem = lang_of(w)
+    if problem:
+        bad.append(problem)
+    cls = re.compile(SCRIPT_CLASS[lang])
+    for l in read_lines(f):
+        m = re.match(r"\s*(\d+)\.\s+(.*?)\s*(?:\[F[^\]]*\])?\s*$", l)
+        if m:
+            letters = len(re.findall(r"[A-Za-z\u0e00-\u0e7f\u4e00-\u9fff]", m.group(2)))
+            if letters >= 5 and len(cls.findall(m.group(2))) / letters < 0.3:
+                bad.append(f"line {m.group(1)} is not written in {lang}")
+    report("script", bad, f"{len(nums)} lines, language {lang}")
     return nums
 
 
@@ -144,6 +169,7 @@ def board(w, lines):
 # ---------- stage 3: reading ----------
 def reading(w, lines):
     f = w / "03_reading/reading.md"
+    lang = lang_of(w)[0]
     bad, have = [], set()
     for l in read_lines(f):
         if not l.strip() or l.lstrip().startswith("#"):
@@ -155,16 +181,27 @@ def reading(w, lines):
         have.add(int(m.group(1)))
         text = m.group(3).rsplit(" | ", 1)[0]
         tag = m.group(1) + ("." + m.group(2) if m.group(2) else "")
-        if re.search(r"[0-9\u0e50-\u0e59]", text):
-            bad.append(f"{tag} has digits")
-        if re.search(r"[A-Za-z]", text):
-            bad.append(f"{tag} has Latin letters")
-        if m.group(2) and len(text.strip()) > 80:
-            bad.append(f"{tag} phrase over 80 chars")
+        if lang == "th":
+            if re.search(r"[0-9\u0e50-\u0e59]", text):
+                bad.append(f"{tag} has digits")
+            if re.search(r"[A-Za-z]", text):
+                bad.append(f"{tag} has Latin letters")
+            if m.group(2) and len(text.strip()) > 80:
+                bad.append(f"{tag} phrase over 80 chars")
+        elif lang == "en":
+            if re.search(r"[0-9]", text):
+                bad.append(f"{tag} has digits (write numbers as words)")
+            if re.search(r"[\u0e00-\u0e7f\u4e00-\u9fff]", text):
+                bad.append(f"{tag} has Thai or Chinese characters")
+        else:
+            if re.search(r"[A-Za-z]", text):
+                bad.append(f"{tag} has Latin letters (write names and acronyms in Chinese characters)")
+            if re.search(r"[\u0e00-\u0e7f]", text):
+                bad.append(f"{tag} has Thai letters")
     for n in lines:
         if n not in have:
             bad.append(f"line {n} missing")
-    report("reading", bad, f"{len(have)} lines clean")
+    report("reading", bad, f"{len(have)} lines clean ({lang})")
 
 
 # ---------- stage 4: voice ----------
@@ -225,7 +262,9 @@ def ts(t):
     return int(h) * 3600 + int(m) * 60 + int(s) + int(ms.ljust(3, "0")[:3]) / 1000
 
 
-def sub(w, maxchars=44):
+def sub(w, maxchars=None):
+    lang = lang_of(w)[0]
+    maxchars = maxchars or SUB_MAX[lang]
     txt = (w / "07_sub/subs.srt").read_text(encoding="utf-8-sig")
     bad, prev_end, n = [], 0.0, 0
     for blk in re.split(r"\n\s*\n", txt.strip()):
@@ -247,7 +286,7 @@ def sub(w, maxchars=44):
         for r in body:
             if disp_len(r) > maxchars:
                 bad.append(f"cue {rows[0]} line {disp_len(r)} chars > {maxchars}")
-    report("sub", bad, f"{n} cues (max {maxchars} display chars; word breaks: check by hand)")
+    report("sub", bad, f"{n} cues (max {maxchars} display chars for {lang}; word breaks: check by hand)")
 
 
 # ---------- stage 7b: sound ----------
@@ -457,6 +496,8 @@ def style_card(w):
     for k, ok in (("text_on_screen", TEXT_RULES), ("sample_assets", SAMPLE_ASSETS), ("asset_source", ASSET_SOURCES)):
         if s.get(k) not in ok:
             bad.append(f"style.json {k} must be one of {'/'.join(ok)}")
+    if s.get("captions", "burn") not in ("burn", "sidecar"):
+        bad.append("style.json captions must be burn or sidecar")
     if "flat_std" in s and not isinstance(s["flat_std"], (int, float)):
         bad.append("style.json flat_std must be a number (default 6; use about 3 for fine paper grain)")
     if s.get("sample_assets") in ("generated", "mixed") and s.get("asset_source") == "code" and s.get("lower_quality_accepted") is not True:

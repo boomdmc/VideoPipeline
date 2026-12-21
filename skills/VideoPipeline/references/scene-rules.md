@@ -1,6 +1,6 @@
 # Scene rules (stages 2b, 6, 9)
 
-Read at stage 2b, again at stage 6, and for the stage 9 scene checks. Three rules: detail (how many items), craft (how well each is drawn), hero (the main subject).
+Read at 2b, again at 6 and for the stage 9 scene checks. Three rules: detail (how many items), craft (how well each is drawn), hero (the main subject).
 
 ## 1. Scene detail: how many items
 
@@ -31,9 +31,9 @@ Every scene is packed and cinematic, never bare. Plan and list items at 2b, draw
 
 **Motion:** at least 3 separate moving or flickering items per scene. Frames are never static.
 
-**Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the style card (`00_brief/style.json`): palette, line, texture, forbidden things, text rule. Never copy a known character, logo or brand.
+**Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the style card (`00_brief/style.json`): palette, line, texture, forbidden things, text rule. For 9:16 keep the subject and text inside the Shorts safe zone: margins top 8%, right 16%, bottom 25%, left 4%. Never copy a known character, logo or brand.
 
-**Storyboard record:** `storyboard.json` lists every item by name, per layer, per scene (fields in `formats.md`). `scripts/gate.py board` computes the counts. A scene below the minimums fails 2b. Scene code reads items from this file, so the list is never written twice.
+**Record:** `storyboard.json` lists every item by name, per layer, per scene (`formats.md`). `gate.py board` computes the counts; a scene below the minimums fails 2b. Scene code reads this file, so the list is never written twice.
 
 ## 2. Item craft: how each item is drawn
 

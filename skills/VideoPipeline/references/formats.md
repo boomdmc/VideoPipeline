@@ -4,17 +4,18 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 
 | File | Form |
 |------|------|
+| `00_brief/brief.md` | Free text, plus a line `language: th` (or `en`, `zh`). Default th. |
 | `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Optional fifth column: owner sign-off. |
 | `02_script/script.md` | One numbered line each, ending with fact ids: `1. script text [F1,F2]`. Lines run 1..N. |
 | `02_script/storyboard.json` | See below. |
 | `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. |
 | `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. |
-| `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. `#` lines and blank lines are ignored. Only the text before ` \| ` is checked. |
+| `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. `#` lines and blank lines are ignored. Only the text before ` \| ` is checked, by the language rule in `references/language.md`. |
 | `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`. |
 | `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no`. |
 | `07_sound/cues.json` | See below. Audio files live beside it in `07_sound/`. |
 | `licence.md` | Free text, but every sound file name must appear in it. |
-| `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue, 44 display chars per line (Thai vowel and tone marks are not counted). |
+| `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue; display chars per line: th 44 (Thai vowel and tone marks not counted), en 42, zh 18. |
 | `08_mix/final.mp4` | Loudness -14 LUFS (+-1), true peak under -1 dB. |
 | `08_mix/stems/voice.wav`, `sfx.wav` | Optional but expected: pre-master stems. The SFX peak must be at least 3 dB under the voice peak. |
 
@@ -30,8 +31,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 ```
 
 - `type`: `normal`, `wide` (establishing or wide) or `closeup`.
-- Minimums checked: normal 5/8/8/5 items (far/mid/near/fx), total 26; wide the same layers, total 40; closeup 3/3/6/5.
-- One entry per item, named specifically ("rusted shutter with graffiti", not "building"). The scene code draws from this list.
+- Minimums (far/mid/near/fx): normal 5/8/8/5, total 26; wide same layers, total 40; closeup 3/3/6/5. One entry per item, named specifically ("rusted shutter with graffiti", not "building"); scene code draws from this list.
 - Every script line number appears in exactly one scene.
 - `acting` is required. `expression` must be on the hero's sheet when `hero` equals a character `name`. `screen_text` is `[]` or `{"text", "box": [x,y,w,h], "large"}` entries and must respect the style's `text_on_screen` rule (`references/look.md`).
 - Other fields (visual, tone, duration, sfx) are free-form; the gate ignores them.

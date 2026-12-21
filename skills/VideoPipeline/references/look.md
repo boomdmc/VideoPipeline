@@ -1,10 +1,10 @@
 # Look: style card, assets, characters, proof (stages 0, 2b, 6)
 
-Read at stage 0, at 2b (character sheet) and at the start of stage 6 (proof). Counting items (`scene-rules.md`) does not make a video look like the style the user chose. These five steps do.
+Read at stage 0, 2b (character sheet) and the start of stage 6 (proof). Counting items (`scene-rules.md`) does not make a video look like the chosen style; these five steps do.
 
 ## 1. Style card (stage 0)
 
-After the user picks engine and style, one subagent reads that style's file and sample image and replies in 10 lines. Write `00_brief/style.json`:
+After the user picks engine and style, one subagent reads the style file and sample and replies in 10 lines. Write `00_brief/style.json`:
 
 ```json
 {"engine": "explainer-video", "style": "teded-editorial-cutout",
@@ -13,11 +13,13 @@ After the user picks engine and style, one subagent reads that style's file and 
  "line": "fine irregular contours; darkest line only on eyes, hands, joints",
  "texture": "paper noise at 3 scales plus fibers, fixed while the camera moves",
  "forbid": ["gradients", "glossy 3D", "words on screens or signs"],
- "text_on_screen": "none", "sample_assets": "code", "asset_source": "code", "flat_std": 6}
+ "text_on_screen": "none", "captions": "sidecar", "sample_assets": "code", "asset_source": "code", "flat_std": 6}
 ```
 
 - `palette`: 8-12 hex colours from the style file or sample, with shade and highlight tones. The preview check counts pixels near them.
 - `text_on_screen`: `none` (no readable word anywhere, signs and screens too: draw pictograms), `short` (one phrase, 40 chars) or `free`.
+- `captions`: `burn` (default) puts subtitles in the picture; `sidecar` ships the SRT only, for styles that forbid captions in the picture.
+- `forbid` also lists sources or habits the engine bans (for example "synthesized SFX"): the sound chooser drops a source the card forbids.
 - `sample_assets`: what the style's own samples use: `code`, `generated` (AI illustration, background removed) or `mixed`.
 - `flat_std`: optional. Lower it (about 3) for fine paper grain so texture is not flagged as empty.
 - Every scene, character and prop follows `line`, `texture` and `forbid`.
@@ -30,7 +32,7 @@ After the user picks engine and style, one subagent reads that style's file and 
 | Generated illustrations, background removed | Depends on the generator's plan and terms | The user names the generator. Generate each character once as a sheet and reuse the cutouts; never regenerate per scene. Log every file in `licence.md`. |
 | Files the user supplies | Depends on their licence | Log every file in `licence.md`. |
 
-Never store a key. A style whose sample is generated art and an asset source of "code" fails the gate until the user has accepted the lower quality.
+Never store a key. Generated-art sample plus "code" fails the gate until the user accepts the lower quality.
 
 ## 3. Character sheet (stage 2b)
 
@@ -59,10 +61,8 @@ Each scene adds `acting` (pose and action), `expression` (one from the hero's sh
 3. Show the user three images: the style sample (its link), the proof scene, the character sheet. Stop and ask: go on, or change?
 4. Record the answer in `manifest.json`, then draw the other scenes.
 
-The proof stop is on by default. If the user switched it off at stage 0, skip the stop, still run step 2, and compare the proof against the sample yourself.
+The stop is on by default. If the user switched it off at stage 0, skip the stop, still run step 2, and compare the proof with the sample yourself.
 
 ## What the gate cannot do
 
-`gate.py look` catches a missing card or sheet, wrong fields, off-palette colour, text that is hard to read and empty areas. It cannot tell whether the drawing looks like the style: the palette is broad and a generic drawing can still pass. That is what the proof is for, by eye.
-
-Text contrast needs a tight box and a settled frame: not mid-fade, not including nearby dark objects.
+`gate.py look` catches a missing card or sheet, wrong fields, off-palette colour, hard-to-read text and empty areas. It cannot tell whether a drawing looks like the style (the palette is broad): that is the proof's job, by eye. Text contrast needs a tight box on a settled frame (not mid-fade, no nearby dark objects).

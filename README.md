@@ -1,6 +1,18 @@
 # VideoPipeline
 
-A Claude plugin that makes a Thai news or marketing video the same way every time: **facts, script, storyboard, voice, scenes, subtitles, mix, QA, publish**. Each stage has a pass/fail gate, and Claude never moves on until the gate passes.
+A Claude plugin that makes a news or marketing video the same way every time, in **English, Thai or Chinese**: **facts, script, storyboard, voice, scenes, subtitles, sound, mix, QA, publish**. Each stage has a pass/fail gate, and Claude never moves on until the gate passes.
+
+**Who it is for:** marketing and communications teams, creators and agencies who need videos that are accurate, on brand and licence-safe, and who want to review a plan instead of redoing a finished video.
+
+**Quick start**
+
+1. Install it (see [Install](#install)).
+2. Ask Claude, for example: `Run the VideoPipeline skill. Topic: our Q3 product launch. 60 seconds, 16:9, English, for B2B buyers.`
+3. Answer one set of choices at the start: script language, voice, sound sources, build method and style, run mode.
+4. Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
+5. To audit an existing video folder, ask Claude to recheck it. It reruns every gate and names the earliest failing stage.
+
+สรุปภาษาไทยอยู่ท้ายไฟล์ ([ไปที่สรุปภาษาไทย](#สรุปภาษาไทย)).
 
 ```
 Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scene → Sub → Sound → Mix → QA → Publish
@@ -13,7 +25,8 @@ Brief → Facts → Script → Storyboard → Reading → Voice → Map → Scen
 |---|---|
 | A wrong number or name reaches the final video | Every fact has an id, a source URL and a date. Every script line cites its fact ids. A line with no fact id cannot pass. |
 | The error is found at the end and everything must be redone | Gates catch problems at the stage that causes them. A loop-back rule names the earliest bad stage, so you redo only what follows it. |
-| Thai text-to-speech reads numbers, years or English words wrongly | A separate "reading" stage turns digits, years (พ.ศ.), percentages, acronyms and names into Thai spoken form before any voice is made. |
+| Text-to-speech reads numbers, years or names wrongly | A separate "reading" stage turns digits, years, percentages, acronyms and names into spoken form for the chosen language (Thai, English or Chinese) before any voice is made. |
+| You want the same story for a different market | Pick English, Thai or Chinese at the start. Facts are reused, and the script, reading, voice options, subtitle limits and fonts follow the language. |
 | The voice sounds choppy, changes between lines, or swallows the first word | Rules for phrase splitting and pauses, one voice for the whole video, and a check that every clip starts with the right word. |
 | Scenes look empty or generic | Each scene must list its detail items one by one, in four depth layers, with minimum counts (26 items per scene, 40 for wide shots). Every scene has a named hero drawn in detail. |
 | The video looks like generic vector art, not the style you picked | A style card (palette, line, texture, forbidden things, on-screen text rule) is written from the chosen style's own file. Characters are drawn from one sheet with layered parts and expressions, so they stay the same in every scene. A style proof, one scene plus the character sheet, is shown next to the style sample before the rest is drawn. |
@@ -33,11 +46,11 @@ Claude works in a folder `work/<slug>/` with one sub-folder per stage and a `man
 | 1 | **Facts** | Collect what is true and where it came from. | `01_news/facts.md` | Each fact has an id, source URL and date. Key facts have two or more sources. |
 | 2 | **Script** | Write numbered lines that fit the runtime. | `02_script/script.md` | Every line cites fact ids. Approval A (brand or legal) is done if the brief names an approver. |
 | 2b | **Storyboard** | Plan each scene: camera, hero, acting, expression, on-screen text, and every detail item in four layers (far, mid, near, foreground and effects). Draw up the character sheet. | `02_script/storyboard.json`, `00_brief/characters.json` | Every script line is in exactly one scene. Every scene meets the detail minimums. Every part of every character has its own layer order, heroes have 5+ expressions, and on-screen text follows the style's rule. |
-| 3 | **Reading** | Rewrite the script as Thai spoken form for the voice. | `03_reading/reading.md` | No digits, Latin letters or abbreviations are left. Brand and product names follow the pronunciation list. |
+| 3 | **Reading** | Rewrite the script as spoken form for the voice, by language rules. | `03_reading/reading.md` | Thai: no digits, Latin letters or abbreviations. English: numbers written as words. Chinese: no Latin letters. Brand and product names follow the pronunciation list. |
 | 4 | **Voice** | Make one clip per line with the chosen TTS. | `04_voice/line_NN.wav`, `durations.json` | One voice throughout, no clipping, no silence over 1.5 s, no click at the joins, and a one-line test approved first. |
 | 5 | **Map** | Draw maps for places named in the script. | `05_map/*.png` | Only named places appear, and Thai labels match the script spelling. |
 | 6 | **Scene** | Draw and render each scene with the engine chosen in the brief, starting with a style proof. | `06_scene/scene_NN.mp4`, `06_scene/preview_NN.png` | Scene length matches voice length. Every detail item is drawn. Heroes and items are checked up close. Each preview is checked for palette, text contrast and empty areas. You approve the style proof before the other scenes are drawn. Approval B (rough cut) is done before the full render. |
-| 7 | **Sub** | Make subtitles from the script text. | `07_sub/subs.srt` | At most 2 lines per cue, no overlap, timing matches the voice. |
+| 7 | **Sub** | Make subtitles from the script text. | `07_sub/subs.srt` | At most 2 lines per cue (Thai 44, English 42, Chinese 18 characters per line), no overlap, timing matches the voice. |
 | 7b | **Sound** | Plan and source background music, ambience and sound effects. Each effect is tied to a scene and a time. | `07_sound/cues.json` and audio files | Every scene has music or ambience. Every cue is inside its scene. Every file exists, covers its scenes and is listed in `licence.md`. |
 | 8 | **Mix** | Combine voice, ducked music, ambience and sound effects. | `08_mix/final.mp4` | About -14 LUFS, true peak under -1 dB, no clipping. |
 | 9 | **QA** | Review the finished video. | `09_qa/qa_report.md` | Zero open fails. Each fail names the stage to loop back to. |
@@ -110,6 +123,8 @@ The brief records a build method. Before choosing, Claude opens each candidate r
 | [explainer-video](https://github.com/doorlessai/explainer-video) | The widest menu of recognisable YouTube styles |
 | [claude-shorts-skills](https://github.com/fahniazz/claude-shorts-skills) | Vertical 9:16 character story shorts |
 
+Each engine also has a short playbook (entry point, inputs, quality rules, pitfalls, Thai and Chinese font notes) that Claude follows when it builds the scenes, and it uses the engine's own installed skill when there is one. Only the chosen engine's playbook is read. Examples: [`engine-bang-motion.md`](skills/VideoPipeline/references/engine-bang-motion.md), [`engine-explainer-video.md`](skills/VideoPipeline/references/engine-explainer-video.md).
+
 Whichever engine is chosen, the pipeline rules still apply: one mp4 per scene in a shared format, scene length equal to voice length, and the full scene-detail minimums. Details are in [`references/build-method.md`](skills/VideoPipeline/references/build-method.md).
 
 ## Matching the chosen style
@@ -124,9 +139,22 @@ Counting detail items does not make a video look like the style you picked. Five
 
 The gate catches missing fields, off-palette colour, text that is hard to read and empty areas. It cannot tell whether a drawing looks like the style: the palette is broad, so a generic drawing can still pass. That judgement stays with the style proof.
 
+## Script language
+
+Claude asks for the language first, because the voice options depend on it. It is saved as a `language: th`, `en` or `zh` line in the brief, and the scripted gates read it.
+
+| | Thai | English | Chinese (Mandarin) |
+|---|---|---|---|
+| Reading rule | No digits, no Latin letters | Numbers as words, no Thai or Chinese characters | No Latin letters, digits allowed |
+| Subtitle line limit | 44 | 42 | 18 |
+| Font | Sarabun | Brand font or clean sans | Noto Sans SC or brand font |
+| Voices | Niwat, VoxCPM2, Google, ElevenLabs (check) | VoxCPM2, Google, ElevenLabs | VoxCPM2, Google (check), ElevenLabs |
+
+Language support was checked in December 2026 and provider lists change, so Claude opens the live list before offering a voice marked "check". Details: [`references/language.md`](skills/VideoPipeline/references/language.md).
+
 ## Voice options
 
-At the start, Claude shows a choice dialog for the voice. Each option says what it needs and whether commercial use is allowed.
+After the language, Claude shows a choice dialog for the voice. Only voices that support the language are offered. Each option says what it needs and whether commercial use is allowed.
 
 | Voice | Needs | Commercial use |
 |---|---|---|
@@ -159,7 +187,9 @@ skills/VideoPipeline/
     voice-choose.md           voice chooser, API-key handling, commercial-use status
     voice-phrasing.md         Thai phrase splitting and pauses (Niwat and other local voices)
     voxcpm2.md                VoxCPM2 setup and fixes
-    build-method.md           how to choose a scene engine
+    build-method.md           how to choose a scene engine, rules for driving any engine
+    engine-*.md               one playbook per engine (bang-motion, explainer-video, weilanx, shorts)
+    language.md               English, Thai and Chinese: reading rules, subtitle limits, fonts, voices
     look.md                   style card, asset source, character sheet, style proof
     formats.md                file formats read by gate.py
   scripts/gate.py             scripted gates, look checks, flat-area, palette and contrast checks, contact sheets
@@ -169,9 +199,23 @@ Claude reads the core file on every run and a reference file only when a stage n
 
 ## Limits
 
+- Estimated cost of the skill text, from character counts and not a tokenizer: about 3,000 tokens at the start of a run and about 11,000 for a full run including one engine playbook (the original single-file skill was about 5,200, so the skill text itself is now larger because of the added features). Savings come from viewing fewer images and from scripts doing the checks, and those are not yet measured on a real video.
+- Language support for voices and engines was read from their docs, not tested. Thai and Chinese text in the engines needs a font that has the glyphs.
+
 - `gate.py` was tested on small synthetic projects, not yet on a full real video.
 - Whether a chosen engine can read scene items from `storyboard.json` must be checked when the engine is chosen.
 - The `look` checks are only as good as their inputs: the palette is taken from the style's own file, text contrast needs a tight box around the text on a settled frame, and none of it replaces looking at the style proof.
 - Styles whose samples use generated art look plainer when drawn in code.
 - No API keys are stored here. Provide your own TTS keys at run time.
 - Voice, image and music licences are yours to confirm; the pipeline records them but does not grant them.
+
+## สรุปภาษาไทย
+
+ปลั๊กอินนี้ช่วยทำวิดีโอข่าวหรือวิดีโอการตลาดให้ได้ผลเหมือนกันทุกครั้ง เลือกภาษาบทได้ 3 ภาษา คือ อังกฤษ ไทย และจีน โดยแบ่งงานเป็นขั้นตอน และทุกขั้นมีเกณฑ์ผ่านหรือไม่ผ่าน Claude จะไม่ไปขั้นต่อไปจนกว่าขั้นนั้นจะผ่าน
+
+- **เริ่มใช้:** ติดตั้งตามหัวข้อ Install แล้วสั่ง Claude เช่น `รัน VideoPipeline หัวข้อ เปิดตัวสินค้าไตรมาส 3 ความยาว 60 วินาที 16:9 ภาษาไทย`
+- **ตอบครั้งเดียวตอนต้น:** ภาษาบท เสียง เสียงประกอบ วิธีสร้างฉากและสไตล์ และโหมดการรัน หลังจากนั้นรันจนจบ และหยุดเฉพาะเมื่อมีปัญหาจริง
+- **ข้อมูลถูกต้อง:** ทุกข้อเท็จจริงมีรหัส แหล่งที่มา และวันที่ ทุกบรรทัดของบทต้องอ้างข้อเท็จจริง
+- **ฉากแน่นและตรงสไตล์:** แต่ละฉากต้องมีรายละเอียดประกอบฉากอย่างน้อย 26 ชิ้น (ฉากกว้าง 40 ชิ้น) และมีตัวเอกที่วาดละเอียด พร้อมบัตรสไตล์และฉากทดสอบสไตล์ให้ดูก่อนวาดทั้งเรื่อง
+- **เสียงและลิขสิทธิ์:** ทุกตัวเลือกเสียงและเสียงประกอบบอกว่าใช้เชิงพาณิชย์ได้หรือไม่ ถ้าไม่ได้ งานธุรกิจจะหยุดจนกว่าคุณจะเปลี่ยนหรือยอมรับความเสี่ยง
+- **ข้อจำกัด:** ยังไม่ได้ทดสอบกับวิดีโอจริงทั้งเรื่อง ตัวตรวจอัตโนมัติวัดความเหมือนสไตล์ไม่ได้ ต้องดูฉากทดสอบด้วยตาเอง
