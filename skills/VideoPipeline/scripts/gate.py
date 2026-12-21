@@ -901,6 +901,8 @@ def status(w):
         if not ok and nxt is None:
             nxt = f"{no} {name}"
     print(f"NEXT: {nxt or 'none, all outputs exist (run the gates, then stage 9 and 10 checks)'}")
+    if (w / "handoff.md").exists():
+        print("HANDOFF: handoff.md exists, read it before continuing")
 
 
 def quiet(fn, *a):
@@ -920,6 +922,7 @@ def main(argv):
         return 2
     if argv[1] == "status":
         status(argv[2])
+        return 0
     elif argv[1] == "flat":
         flat(argv[2], opt(argv, "--grid", "16x9"), float(opt(argv, "--std", 6)))
     elif argv[1] == "palette":
@@ -932,6 +935,7 @@ def main(argv):
         out(r is not None and r >= need, "contrast", why if r is None else f"{r:.1f}:1 (needs {need}:1)")
     elif argv[1] == "sheet":
         sheet(argv[2], argv[3], int(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)))
+        return 0
     else:
         w = Path(argv[1])
         order = ["facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix", "approvals", "publish"]

@@ -7,6 +7,8 @@ description: Run or recheck a news or marketing video pipeline in English, Thai 
 
 Fixed order. Never skip a stage (stage 5 only when the script names no places). Never advance until its gate passes.
 
+**Highest rule: the best possible result.** Token economy never overrides quality, scene detail or any check; when they conflict, quality wins.
+
 ## Stages
 
 | # | Stage | Output | Gate (must pass) |
@@ -44,9 +46,10 @@ Stage 0 asks in this order, because later choices depend on earlier ones. Never 
 1. **Dialog 1:** language, build engine (all four engines, `build-method.md`), **format** (aspect and size, with fps), **runtime** (seconds). Skip any question the user's request already answers. Record `runtime: 60` and `format: 1920x1080@30` as lines in `brief.md` (`gate.py` checks them). Offer aspect and clarity as options: 16:9 1920x1080@30 (1080p, default), 16:9 1280x720@30 (720p, fast draft), 16:9 3840x2160@30 (4K, only if the engine allows), 9:16 1080x1920@30; 1:1 and other sizes go under Other; ask fps (24, 30 or 60) only if the user cares. If the engine cannot do the format (claude-shorts-skills is 9:16, 55-70 s), say so and ask once.
 2. **Dialog 2:** the art family (Weilanx: the kind first, Art style first and recommended, then **2016 Shinkai light** as the recommended look; `build-method.md`; read `styles-<engine>.md` headings first; the message before it lists every family with counts).
 3. **Dialog 3:** the style inside that family (full list posted first, 3-4 best fits as options with links, Other = any name or number), voice provider, sound source (one answer for music, ambience and SFX; drop sources the style forbids), asset source (`look.md`; depends on the style's sample art).
-4. **Dialog 4:** run mode, **captions** (burned into the picture, or SRT file only; offer only what the style allows, and write the answer as `captions:` on the style card), plus voice details when needed (key method, Niwat route, VoxCPM2 character). For VoxCPM2 then render the 1/2/3 candidate clips (one generic sentence in the script language) so the voice is locked before the long run.
+4. **Dialog 4:** run mode (one session to the end, default; or split sessions), **captions** (burned into the picture, or SRT file only; offer only what the style allows, and write the answer as `captions:` on the style card), plus voice details when needed (key method, Niwat route, VoxCPM2 character). For VoxCPM2 then render the 1/2/3 candidate clips (one generic sentence in the script language) so the voice is locked before the long run.
 
 - **Run to the end (default):** after stage 0 run stages 1-10 with no questions. Stop only for a gate still failing after two fixes, a commercial-use or licence block, a missing key or tool, or a planned stop. Judgement calls (VoxCPM2 line check, name pronunciation, mood fit) are settled by `gate.py` and ASR and listed under "Please spot-check" in the final report with file names.
+- **Split sessions (optional, lower token use):** only if the user picks it. After stage 4 and after stage 6, write `work/<slug>/handoff.md` (what the user said in chat that no file holds, open spot-checks, the next stage) and stop with one line: `Checkpoint done. Open a fresh session and say: resume work/<slug>`. A long context is the main cost; the skill text is a small part of it. Never use this to cut quality: the default stays one session to the end.
 - **Pause at checkpoints:** the user names steps to hear or see. Ask only there.
 - **Planned stops:** the style proof at the start of stage 6 (on by default; off only if the request says so; it is not asked), and approvals A and B, which exist only when the brief names an approver.
 
@@ -64,7 +67,7 @@ Shell habits that keep permission prompts rare: work only inside `work/<slug>/` 
 
 Run `python scripts/gate.py status work/<slug>` (files are the truth; the manifest can be stale), start at its NEXT stage, do it, run its gate, write the result. On a fail, fix inside the stage and rerun; never advance on a fail. Repeat to stage 10.
 
-**Resume after any stop** (usage limit, closed session, crash): nothing is lost, because every stage writes its output to disk before the next starts and every scene is its own file. Start a new session, give the work folder, and continue from `status`. Re-render only scene files that are missing or fail the gate. Never redo a stage whose output exists and passes. A usage limit stops Claude until it resets and nothing in the skill can wake it; resume by hand, or schedule a task for the reset time of your own.
+**Resume after any stop** (usage limit, closed session, crash): nothing is lost, because every stage writes its output to disk before the next starts and every scene is its own file. Start a new session, give the work folder, read `handoff.md` if it exists, and continue from `status`. Re-render only scene files that are missing or fail the gate. Never redo a stage whose output exists and passes. A usage limit stops Claude until it resets and nothing in the skill can wake it; resume by hand, or schedule a task for the reset time of your own.
 
 ## Mode B: Recheck an existing video
 
