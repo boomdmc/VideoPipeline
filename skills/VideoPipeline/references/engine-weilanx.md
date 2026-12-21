@@ -18,4 +18,4 @@ From the Nanotyrannus run (React + SVG in Remotion). The user rated its drafts "
 - **Text:** a navy sticker label turned about -1.5 degrees with a soft shadow, white Sarabun 800; the caption in a cream rounded pill at the bottom.
 - **Known faults in the drafts, so check them:** the sticker covered the window and sun, the caption touched the pot rims, and the held prop (laptop, keyboard) was drawn rougher than the animal and person. The gate cannot see these; look at the preview.
 
-The "16_2026" recipe card that the code cites was not found in the explainer-video repo, so its source is unverified.
+The recipe card the code cites is `styles/艺术风格/06_卡通与动画/16_2026_当代扁平插画/配方卡.md` in the weilanx repo (with `场景代码.js` and `预览.jpg`). Read it before building a flat look; this section only records what the Nanotyrannus run did with it.

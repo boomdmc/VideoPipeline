@@ -8,7 +8,7 @@ A Claude plugin that makes a news or marketing video the same way every time, in
 
 1. Install it (see [Install](#install)).
 2. Ask Claude, for example: `Run the VideoPipeline skill. Topic: our Q3 product launch. 60 seconds, 16:9, English, for B2B buyers.`
-3. Answer the choices at the start, in this order: script language, build engine, video format (aspect ratio, size, fps) and runtime first, skipping any your request already states; then, after Claude has read the engine you picked, its style, the voice, the sound source and where the pictures come from (these depend on the style); last, the run mode.
+3. Answer the choices at the start, in this order: script language, build engine, video format (aspect ratio, size, fps) and runtime first, skipping any your request already states; then the art family of the engine you picked; then the style inside that family, the voice, the sound source and where the pictures come from (these depend on the style); last, the run mode.
 4. Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
 5. To audit an existing video folder, ask Claude to recheck it. It reruns every gate and names the earliest failing stage.
 
@@ -120,7 +120,7 @@ Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The m
 
 ## Choosing how to build the scenes
 
-The brief records a build method. You pick the engine first. Then Claude opens only that repo, reads its README and style gallery, shows you two or three matching styles, each with a direct preview link and a link to its style file so you can look before you pick, and you choose. The four candidates:
+The brief records a build method. You pick the engine first. Then Claude opens only that engine's style catalog (`styles-<engine>.md`, every look the engine has, in families). It lists every family with its count and asks which family fits; then it lists every style in that family with a direct preview link and a link to its style file, offers the three or four best fits as buttons, and you can also type any name or number from the list. So the dialog's four-button limit never hides a style. Catalog sizes: explainer-video 132 styles in 8 families, weilanx 35 art styles in 7 families plus 10 house styles and 3 narration grammars, bang-motion 6 explainer styles, 10 style directions and 19 concepts, claude-shorts-skills 4 skills with 6 looks. The four candidates:
 
 | Engine | Best for |
 |---|---|
@@ -195,6 +195,7 @@ skills/VideoPipeline/
     voxcpm2.md                VoxCPM2 setup and fixes
     build-method.md           how to choose a scene engine, rules for driving any engine
     engine-*.md               one playbook per engine (bang-motion, explainer-video, weilanx, shorts)
+    styles-*.md               every style of one engine, in families, with link patterns (read only for the chosen engine)
     language.md               English, Thai and Chinese: reading rules, subtitle limits, fonts, voices
     look.md                   style card, asset source, character sheet, style proof
     formats.md                file formats read by gate.py

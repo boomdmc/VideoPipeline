@@ -1,6 +1,6 @@
 # Build method (choose in stage 0, used in stage 6)
 
-Read once at stage 0. The user **picks the engine first**; only then read that repo and offer styles with direct links. All four are MIT (checked 2026-12-18); repos change, so use the live README.
+Read once at stage 0. The user **picks the engine first**; only then open that engine's style catalog (`styles-<engine>.md`) and offer styles with direct links. All four are MIT (checked 2026-12-18); repos change, so use the live README.
 
 | Engine | Makes, and best for | Preview link | Style or skill file |
 |--------|--------------------|--------------|---------------------|
@@ -11,14 +11,15 @@ Read once at stage 0. The user **picks the engine first**; only then read that r
 
 ## How to choose
 
-**Pick the engine first. Research only the engine the user picked.** Never research all four.
+**Pick the engine first. Open only the picked engine's catalog.** Never read all four.
 
 1. Read the brief: goal, audience, aspect ratio, runtime, tone, brand rules.
 2. **Ask the engine.** One question whose **four options are always all four engines** from the table (the dialog holds four options plus Other), each with its repo link and best-for line. Put the best fit for the brief first and mark it recommended. Never drop an engine because it was not researched or looks unfit: label the mismatch instead (for example "9:16 only"). Never mix engine and style in this question. No research yet. If the user already named an engine, skip the question.
-3. **Research the chosen engine only.** One subagent reads its README gallery and the one style file per shortlisted look (not the whole repo) and returns at most 10 lines: style names, preview link, style-file link, palette hex, sample art generated or code-drawn, text-on-screen rule, one-line fit. Raw READMEs stay out of the main context. Start it as soon as the engine is picked.
-4. **Ask the style and the voice together:** 2-3 style options, **every option with its own links** (see below), plus the voice choice (`voice-choose.md`) in the same dialog. If the user rejects every style, ask what they want and research again for that engine only.
-5. Record in `brief.md`: engine, style, repo commit hash, extra installs. Write the style card `00_brief/style.json` and ask the asset source (`references/look.md`).
-6. The style proof at the start of stage 6 (`references/look.md`) is the trial scene. If it fails the checks below or the user rejects it, go back to step 4.
+3. **Open that engine's catalog**, `references/styles-<engine>.md` (bang-motion, weilanx, explainer, shorts): every look the engine has, grouped in families. The dialog holds only four options, so nothing is hidden by a short list: list the families, then the styles of one family, and always let the user type any name or number from the catalog. Read the family headings and counts first, never the whole file.
+4. **Ask the family** (skip it when the whole catalog has 8 looks or fewer, or the user named a look). In a message just before the dialog, list **every family with its count** and the catalog's preview-sheet link. Dialog: the 3 families that best fit the brief (first one recommended) plus a 4th when useful; Other = type another family name or number.
+5. **Ask the style with the voice, sound and asset questions (one dialog):** first post the picked family's **full style list** (names, clickable preview and file links from the catalog's patterns). Style question: the 3-4 best fits for the brief, **every option with its own links** (see below), Other = any name or number from the list. One subagent may first read only those 3-4 style files and return at most 10 lines: palette hex, sample art generated or code-drawn, text-on-screen rule, one-line fit (raw files stay out of the main context). Same dialog: voice (`voice-choose.md`), sound source, asset source (`look.md`). If the user rejects every style, ask what they want and offer another family.
+6. Record in `brief.md`: engine, family, style, repo commit hash, extra installs. Write the style card `00_brief/style.json` (`references/look.md`).
+7. The style proof at the start of stage 6 (`references/look.md`) is the trial scene. If it fails the checks below or the user rejects it, go back to step 5.
 
 ## Links for each option
 
