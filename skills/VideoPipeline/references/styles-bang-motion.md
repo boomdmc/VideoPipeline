@@ -9,8 +9,8 @@ Three menus, combine one from each (the repo says "10 styles x 19 concepts x 9 r
 Fits a news video best. Starters: `starter-explainer-<id>.html`.
 | Style | Look | Starter id | Preview |
 |---|---|---|---|
-| Continuous action | flowing vector world, one subject that never leaves, changing viewpoints | `starter-explainer.html` (assumed: the plain starter) | `05-continuous-action.jpg` |
-| Cartoon collage | cream paper, flat illustration cutouts, handwriting, colour pills | `kartun` (assumed from the file name) | `11-cartoon-collage.jpg` |
+| Continuous action | flowing vector world, one subject that never leaves, changing viewpoints | `starter-explainer.html` (the shared starter for all six; flow and collage modes) | `05-continuous-action.jpg` |
+| Cartoon collage | cream paper, flat illustration cutouts, handwriting, colour pills | `kartun` (checked: titled Kartun Kolase) | `11-cartoon-collage.jpg` |
 | Visual journalism | black, real photos with source tags, highlighter, dashed notes | `jurnalisme` | `09-visual-journalism.jpg` |
 | White catalog | white grid, photo cutouts, mixed type, scribbles | `katalog` | `08-white-catalog.jpg` |
 | Vintage sketch | sepia paper, engraving art, classic serifs, rust notes | `sketsa` | `10-vintage-sketch.jpg` |
@@ -21,5 +21,7 @@ Cinematic dark; Poster colour-block (`02-kinetic-colorblock.jpg`); Editorial lig
 
 ## C. Concepts (19), the structure
 1 One continuous shot; 2 Pure typography; 3 Problem to gone; 4 Before and after; 5 Journey inside the UI; 6 Product macro; 7 Object metaphor; 8 Living number; 9 One feature fully demoed; 10 Diegetic question to answer; 11 Rhythmic collage; 12 Logo as stage; 13 Object relay; 14 Brand system showcase; 15 Claim, how, result; 16 Living UI ecosystem; 17 Flat pop with photos; 18 Through the gradient shapes; 19 Product tour with claims.
+
+Cartoon collage uses flat illustration cutouts that the starter says are generated and then background-removed: drawn in code it looks plainer (`look.md`, asset source). Visual journalism and White catalog use real photos with source tags.
 
 Notes: the engine answers a brief with three concept candidates and one recommendation (a "style brief"); an explainer or opener starter exists for the six explainer styles and the opener. The repo says "name the style, not the scenes".

@@ -284,8 +284,13 @@ def voice(w, lines):
                            "word cut off, keep a 150 ms natural tail")
     asr = w / "04_voice/asr.json"
     ref = read_reading(w)
+    skipped = ""
     if asr.exists():
         tr = json.loads(asr.read_text(encoding="utf-8"))
+        skipped = str(tr.get("_skipped") or "").strip()
+    if skipped:
+        pass  # the user could not run an ASR model; the final report must say line ends were not machine-checked
+    elif asr.exists():
         for n in sorted(ref):
             key = f"{n:02d}"
             if key not in tr and str(n) not in tr:
@@ -296,7 +301,8 @@ def voice(w, lines):
                 bad.append(f"line {n} {msg}")
     else:
         bad.append("04_voice/asr.json missing: transcribe every clip and save {\"01\": \"text\", ...} (checks extra or missing words at line ends)")
-    report("voice", bad, f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)")
+    report("voice", bad, f"{len(dur)} clips ok, ends checked, ASR skipped ({skipped}): listen to every line end" if skipped
+           else f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)")
     return dur
 
 

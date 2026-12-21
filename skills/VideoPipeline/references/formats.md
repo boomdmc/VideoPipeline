@@ -18,7 +18,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 | `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue; display chars per line: th 44 (Thai vowel and tone marks not counted), en 42, zh 18. |
 | `08_mix/final.mp4` | Loudness -14 LUFS (+-1), true peak under -1 dB. |
 | `08_mix/stems/voice.wav`, `sfx.wav`, `music.wav`, `ambience.wav` | Pre-master stems at the mix's gains (voice and sfx required). While speech plays, SFX loudness must be 10 dB or more under the voice, music and ambience 12 dB or more (0.4 s RMS windows). |
-| `04_voice/asr.json` | `{"01": "transcript of line_01", ...}` from an ASR pass over every clip, any voice. `gate.py voice` checks extra or missing words at line ends. |
+| `04_voice/asr.json` | `{"01": "transcript of line_01", ...}` from an ASR pass over every clip, any voice. `gate.py voice` checks extra or missing words at line ends. ASR model: Thai `biodatlab/whisper-th-small-combined`; English and Chinese any Whisper (`faster-whisper` or `openai-whisper`, model `small`). If none can be installed, write `{"_skipped": "reason"}`: the gate then passes the ASR part, and the final report must say line ends were not machine-checked. |
 
 ## storyboard.json
 
