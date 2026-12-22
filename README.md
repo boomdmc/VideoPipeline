@@ -112,7 +112,6 @@ Sound has three layers: **background music** (instrumental, matching the story's
 |---|---|
 | Generated in code (synth, ffmpeg or the engine's own audio) | Yes, no third-party licence |
 | Your own or purchased files | Depends on the licence; it is logged |
-| YouTube Audio Library (you download the tracks in YouTube Studio) | Yes on YouTube; some tracks need credit; other platforms unconfirmed |
 | Free-library tracks | Depends on each track: some need credit or forbid commercial use |
 | AI music or sound generator | Depends on the service and plan; free plans can be non-commercial |
 
