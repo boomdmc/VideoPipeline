@@ -112,10 +112,11 @@ Sound has three layers: **background music** (instrumental, matching the story's
 |---|---|
 | Generated in code (synth, ffmpeg or the engine's own audio) | Yes, no third-party licence |
 | Your own or purchased files | Depends on the licence; it is logged |
+| YouTube Audio Library (you download the tracks in YouTube Studio) | Yes on YouTube; some tracks need credit; other platforms unconfirmed |
 | Free-library tracks | Depends on each track: some need credit or forbid commercial use |
 | AI music or sound generator | Depends on the service and plan; free plans can be non-commercial |
 
-Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The mix ducks music under the voice and checks loudness at -14 LUFS. Sound effects are mixed at `sfx_gain` 0.6 by default (40% lower than the file as supplied), and when stems are written, `gate.py mix` checks that the effects peak at least 3 dB under the voice. Change `sfx_gain` in `cues.json` if you want them quieter or louder. Details are in [`references/sound.md`](skills/VideoPipeline/references/sound.md).
+Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The mix ducks music under the voice and checks loudness at -14 LUFS. Sound effects are mixed at `sfx_gain` 0.6 by default (40% lower than the file as supplied), and `gate.py mix` checks by loudness, while speech plays, that effects sit at least 10 dB under the voice and music and ambience at least 12 dB. Change `sfx_gain` in `cues.json` if you want them quieter or louder. Details are in [`references/sound.md`](skills/VideoPipeline/references/sound.md).
 
 ## Choosing how to build the scenes
 
@@ -155,7 +156,7 @@ Claude asks for the language first, because the voice options depend on it. It i
 | Reading rule | No digits, no Latin letters | Numbers as words, no Thai or Chinese characters | No Latin letters, digits allowed |
 | Subtitle line limit | 44 | 42 | 18 |
 | Font | Sarabun | Brand font or clean sans | Noto Sans SC or brand font |
-| Voices | Niwat, VoxCPM2, Google, ElevenLabs (check) | VoxCPM2, Google, ElevenLabs | VoxCPM2, Google (check), ElevenLabs |
+| Voices | Microsoft Thai neural, VoxCPM2, Google, ElevenLabs (check) | VoxCPM2, Google, ElevenLabs | VoxCPM2, Google (check), ElevenLabs |
 
 Language support was checked in December 2026 and provider lists change, so Claude opens the live list before offering a voice marked "check". Details: [`references/language.md`](skills/VideoPipeline/references/language.md).
 
@@ -167,7 +168,7 @@ After the language, Claude shows a choice dialog for the voice. Only voices that
 |---|---|---|
 | Google TTS (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service (confirm the current terms) |
 | ElevenLabs | API key | Paid plans only. The free plan is non-commercial and requires credit in the title |
-| Niwat (male voice, th-TH-NiwatNeural) | Azure AI Speech key and region, or the free edge-tts route | Only through Azure AI Speech. The free edge-tts route has no official commercial terms: test or personal use only |
+| Microsoft Thai neural: male (Niwat) or female (Premwadee), you pick | Azure AI Speech key and region, or the free edge-tts route | Only through Azure AI Speech. The free edge-tts route has no official commercial terms: test or personal use only |
 | VoxCPM2 (local) | Nothing, runs on your PC. After choosing it you pick a voice character: A adult man, B adult woman, C boy or D girl | Yes (Apache-2.0). Label the narration as AI-made, and clone only a voice you may use |
 
 API keys are read from environment variables (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`) and are never written to a file. If a key is pasted into the chat, it is used for that session only. If the video is for business and the chosen route is non-commercial, the pipeline stops and asks you to switch or accept the risk. Voices that do not handle long text well (Niwat and other local models) get hand-split phrases with set pauses; For VoxCPM2, Claude renders three candidate clips (A, B, C) of your chosen character for you to listen to; the one you pick is cloned for all lines, and every clip is checked for a swallowed first word. Terms change, so confirm them before publishing. See [`references/voice-choose.md`](skills/VideoPipeline/references/voice-choose.md).
@@ -192,7 +193,7 @@ skills/VideoPipeline/
     scene-rules.md            storyboard and scene detail, item craft, hero rule, checks
     sound.md                  music, ambience and effects: source choice, cues, mixing
     voice-choose.md           voice chooser, API-key handling, commercial-use status
-    voice-phrasing.md         Thai phrase splitting and pauses (Niwat and other local voices)
+    voice-phrasing.md         Thai phrase splitting and pauses (Microsoft Thai neural and other local voices)
     voxcpm2.md                VoxCPM2 setup and fixes
     build-method.md           how to choose a scene engine, rules for driving any engine
     engine-*.md               one playbook per engine (bang-motion, explainer-video, weilanx, shorts)

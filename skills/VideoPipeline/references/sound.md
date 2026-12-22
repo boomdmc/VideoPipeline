@@ -18,8 +18,13 @@ Ask after the style is picked (the style card can forbid a source), as one quest
 |--------|-------|----------------|
 | **Generated in code** (synth, ffmpeg, the engine's procedural audio) | Nothing | Yes. No third-party licence. |
 | **Own or purchased files** | Files and licence text | Depends on the licence. Log it. |
+| **YouTube Audio Library** | The user downloads in YouTube Studio (sign-in needed) | Yes on YouTube, monetisation included; some tracks need credit. Use on other platforms: unconfirmed. |
 | **Free-library tracks** | Download each track | Depends on each track (credit, or no commercial use). Read every licence. |
 | **AI music or sound generator** | Account, often an API key | Differs by service and plan; free plans can be non-commercial. Confirm first. |
+
+The dialog holds four options: when five remain, put the AI generator under Other and name it in the question.
+
+**YouTube Audio Library** (https://studio.youtube.com, Audio library). Never sign in or download for the user. At 2b write `07_sound/wanted.md` (per cue: scene, mood, genre, length, search words), tell the user once, and keep going; the user saves the files into `07_sound/`. Stop at 7b only if files are still missing. In `licence.md` log each file's title, artist, licence type and, for Creative Commons tracks, the attribution text, which also goes into the stage 10 description. If the brief delivers anywhere but YouTube, the source is unconfirmed for that platform.
 
 Record in `brief.md` the source per layer and status (OK, NOT OK, unconfirmed). For a business video with a NOT OK or unconfirmed source, stop and ask: switch, or knowingly accept the risk and record it. Keys: environment variables only (see `voice-choose.md`).
 

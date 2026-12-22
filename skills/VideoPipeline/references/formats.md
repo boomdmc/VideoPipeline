@@ -10,6 +10,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 | `02_script/storyboard.json` | See below. |
 | `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. `characters.json` is needed only when a hero appears in two or more scenes. |
 | `handoff.md` | Free text, only in split-session mode: user decisions given in chat that no file holds, open spot-checks, next stage. |
+| `07_sound/wanted.md` | Only with YouTube Audio Library sound: scene, mood, genre, length, search words. |
 | `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. |
 | `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. The pause is seconds of silence after it (like `0.6`). `#` lines and blank lines are ignored. Only the text before ` \| ` is checked, by the language rule in `references/language.md`. |
 | `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`. |

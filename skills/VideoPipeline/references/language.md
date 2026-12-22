@@ -9,7 +9,7 @@ Facts stay in their source language in `facts.md`. The script is written in the 
 | Reading (stage 3) | No digits, no Latin letters. Numbers, years (Buddhist Era), %, acronyms, names in Thai spoken form. | No digits: numbers, years and % written as words ("twenty twenty-six"). Latin letters allowed. No Thai or Chinese characters. | No Latin letters: names and acronyms in Chinese characters. Digits allowed. No Thai letters. |
 | Subtitle line limit | 44 display chars (marks not counted) | 42 | 18 characters |
 | Font | Sarabun | Brand font or a clean sans | Noto Sans SC or a brand CJK font |
-| Phrase splitting by hand | Niwat or other local voices: yes (`voice-phrasing.md`); VoxCPM2: commas only (`voxcpm2.md`) | Not needed for Google, ElevenLabs | Not needed |
+| Phrase splitting by hand | Microsoft Thai neural or other local voices: yes (`voice-phrasing.md`); VoxCPM2: commas only (`voxcpm2.md`) | Not needed for Google, ElevenLabs | Not needed |
 | Check by ear | Names, tone marks, word breaks | Names, acronyms | Polyphonic characters, numbers, names |
 
 Map labels, graphics and on-screen text follow the same language and font. Never fall back to a font without the glyphs.
@@ -20,7 +20,7 @@ Show only providers that support the chosen language.
 
 | Provider | Thai | English | Chinese |
 |---|---|---|---|
-| Niwat (th-TH-NiwatNeural) | Yes | No | No |
+| Microsoft Thai neural (th-TH-NiwatNeural male, th-TH-PremwadeeNeural female) | Yes | No | No |
 | VoxCPM2 | Yes | Yes | Yes (README lists 30 languages incl. all three) |
 | Google TTS (Chirp 3 HD) | Confirm th-TH in the live list | Yes (en-US) | Confirm a Mandarin (cmn-CN) voice in the live list |
 | ElevenLabs | Not confirmed: check the live language list | Yes | Yes (Multilingual v2) |

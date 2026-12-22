@@ -1,10 +1,10 @@
 # Voice chooser (stage 0) and provider basics (stage 4)
 
-Read at stage 0, once. Voice comes from an external TTS chosen in the brief. After the choice read only that voice's file: `voice-phrasing.md` for Niwat or another non-Google, non-ElevenLabs voice, `voxcpm2.md` for VoxCPM2. Google and ElevenLabs need none.
+Read at stage 0, once. Voice comes from an external TTS chosen in the brief. After the choice read only that voice's file: `voice-phrasing.md` for Microsoft Thai neural or another non-Google, non-ElevenLabs voice, `voxcpm2.md` for VoxCPM2. Google and ElevenLabs need none.
 
 ## Chooser
 
-Use a choice dialog, not free text. Every option shows what it needs and whether commercial use is allowed. Show only providers that support the script language (`language.md`, "Voices by language"); Niwat is Thai only.
+Use a choice dialog, not free text. Every option shows what it needs and whether commercial use is allowed. Show only providers that support the script language (`language.md`, "Voices by language"); Microsoft Thai neural is Thai only.
 
 **Step 1: provider**
 
@@ -12,12 +12,12 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 |--------|-------|----------------|
 | Google TTS (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service. Confirm current terms (not checked in detail). Confirm th-TH in the live voice list. |
 | ElevenLabs | API key | **Paid plans only.** The free plan has no commercial licence, and published free-plan audio must credit "elevenlabs.io" in the title. |
-| Niwat (male voice, th-TH-NiwatNeural) | Route from step 2 | **Only through Azure AI Speech.** The free edge-tts route has no official commercial terms: test or personal use only. |
+| Microsoft Thai neural (Niwat or Premwadee; the label never names a gender) | Voice and route from step 2 | **Only through Azure AI Speech.** The free edge-tts route has no official commercial terms: test or personal use only. |
 | VoxCPM2 (local) | Nothing: no key, runs on your PC (slow on CPU) | **Yes.** Apache-2.0. Label the narration as AI-made. Clone only a voice you have the right to use. |
 
 **Step 2: details** (a later dialog, only for the provider picked)
 - Google or ElevenLabs: ask how the key is provided: "Already set as an environment variable (recommended)" or "I will paste it (this session only, never saved)" (the free-text field takes the key). ElevenLabs: also ask the plan, paid or free.
-- Niwat: ask the route: "Azure AI Speech" (official; Azure key and region; commercial OK) or "edge-tts" (free; no key; test or personal only).
+- Microsoft Thai neural: ask the **voice**, male (th-TH-NiwatNeural) or female (th-TH-PremwadeeNeural). Never preselect one or mark one recommended; record the chosen voice id. In the same dialog ask the route: "Azure AI Speech" (official; Azure key and region; commercial OK) or "edge-tts" (free; no key; test or personal only).
 - VoxCPM2: ask the **voice character**: A adult man, B adult woman, C boy, D girl. Fit it to the topic and audience (a child voice rarely suits serious news). Right after this dialog render three candidates and the user listens and picks (`voxcpm2.md`).
 
 **Step 3: commercial check.** For business use (the brief names a KPI or campaign) on a non-commercial or unconfirmed route, stop and say so. The user may switch voice or knowingly accept the risk; record which.
@@ -37,8 +37,8 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 |----------|--------------|-----------------------|-------|
 | ElevenLabs | Tone tags per segment, strongest emotion | No | |
 | Google TTS | Style prompt | No | Cheaper, good for news. |
-| Niwat | SSML (Azure route) | **Yes** | edge-tts takes no custom SSML. |
+| Microsoft Thai neural | SSML (Azure route) | **Yes** | edge-tts takes no custom SSML. |
 | VoxCPM2 | Clone from a reference clip | Commas in reading text | Free, CPU. |
-| Other local or open-source | varies | **Yes** | Same as Niwat. |
+| Other local or open-source | varies | **Yes** | Same as Microsoft Thai neural. |
 
 ThonburianTTS is dropped unless the user asks again. Before the full run test one sentence for quality, names, numbers and tone. Check every voice's licence before publishing and add "narration made with AI" to the description.

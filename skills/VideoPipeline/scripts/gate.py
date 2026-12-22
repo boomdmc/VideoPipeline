@@ -595,7 +595,7 @@ def publish(w):
         bad.append("licence.md missing or empty")
     else:
         lt = lic.read_text(encoding="utf-8")
-        if not re.search(r"(?i)voice|\u0e40\u0e2a\u0e35\u0e22\u0e07|\u914d\u97f3|vox|niwat|google|eleven|azure", lt):
+        if not re.search(r"(?i)voice|\u0e40\u0e2a\u0e35\u0e22\u0e07|\u914d\u97f3|vox|niwat|premwadee|google|eleven|azure", lt):
             bad.append("licence.md has no voice entry")
         cues = w / "07_sound/cues.json"
         if cues.exists():
