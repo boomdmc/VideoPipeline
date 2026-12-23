@@ -119,7 +119,7 @@ Cues go in `07_sound/cues.json`, and every file is listed in `licence.md`. The m
 
 ## Choosing how to build the scenes
 
-The brief records a build method. You pick the engine first. Then Claude opens only that engine's style catalog (`styles-<engine>.md`, every look the engine has, in families). It lists every family with its count and asks which family fits; then it lists every style in that family with a direct preview link and a link to its style file, offers the three or four best fits as buttons, and you can also type any name or number from the list. So the dialog's four-button limit never hides a style. Catalog sizes: explainer-video 132 styles in 8 families, weilanx 35 art styles in 7 families plus 10 house styles and 3 narration grammars, bang-motion 6 explainer styles, 10 style directions and 19 concepts, claude-shorts-skills 4 skills with 6 looks. The four candidates:
+The brief records a build method. You pick the engine first. Then Claude opens only that engine's style catalog (`styles-<engine>.md`, every look the engine has, in families). It lists every family with its count and asks which family fits; then it lists every style in that family with a direct preview link and a link to its style file, offers the three or four best fits as buttons, and you can also type any name or number from the list. So the dialog's four-button limit never hides a style. Catalog sizes: explainer-video 132 styles in 8 families, weilanx 35 art styles in 7 families plus 10 house styles and 3 narration grammars, bang-motion 6 explainer styles, 10 style directions and 19 concepts, claude-shorts-skills 4 skills with 6 looks, cpp-3d-styles 630 styles in 15 families. The five candidates:
 
 | Engine | Best for |
 |---|---|
@@ -127,6 +127,7 @@ The brief records a build method. You pick the engine first. Then Claude opens o
 | [weilanx-claude-videos](https://github.com/Azure12355/weilanx-claude-videos) | Dense hand-drawn explainers timed to subtitles |
 | [explainer-video](https://github.com/doorlessai/explainer-video) | The widest menu of recognisable YouTube styles |
 | [claude-shorts-skills](https://github.com/fahniazz/claude-shorts-skills) | Vertical 9:16 character story shorts |
+| [cpp-3d-styles](https://github.com/petergpt/cpp-3d-styles) | 3D films rendered in C++ from 630 styles, 16:9; needs a C++20 compiler |
 
 Each engine also has a short playbook (entry point, inputs, quality rules, pitfalls, Thai and Chinese font notes) that Claude follows when it builds the scenes, and it uses the engine's own installed skill when there is one. Only the chosen engine's playbook is read. Examples: [`engine-bang-motion.md`](skills/VideoPipeline/references/engine-bang-motion.md), [`engine-explainer-video.md`](skills/VideoPipeline/references/engine-explainer-video.md).
 
@@ -195,7 +196,7 @@ skills/VideoPipeline/
     voice-phrasing.md         Thai phrase splitting and pauses (Microsoft Thai neural and other local voices)
     voxcpm2.md                VoxCPM2 setup and fixes
     build-method.md           how to choose a scene engine, rules for driving any engine
-    engine-*.md               one playbook per engine (bang-motion, explainer-video, weilanx, shorts)
+    engine-*.md               one playbook per engine (bang-motion, explainer-video, weilanx, shorts, cpp-3d)
     styles-*.md               every style of one engine, in families, with link patterns (read only for the chosen engine)
     language.md               English, Thai and Chinese: reading rules, subtitle limits, fonts, voices
     look.md                   style card, asset source, character sheet, style proof
