@@ -202,6 +202,7 @@ skills/VideoPipeline/
     look.md                   style card, asset source, character sheet, style proof
     formats.md                file formats read by gate.py
   scripts/gate.py             scripted gates, look checks, flat-area, palette and contrast checks, contact sheets
+  scripts/win_binary_stdout.h  Windows fix for C++ frame output (cpp-3d-styles engine)
 ```
 
 Claude reads the core file on every run and a reference file only when a stage needs it, once per video. Only the voice file that matches the chosen voice is read. Engine research is handed to subagents that return a short summary, so raw READMEs stay out of the main context. Rough estimates from character counts, not measured with a tokenizer: the text loaded at the start is about two thirds of the original single file (about 3,400 against 5,200 tokens), but a full run that reads every reference it needs is about twice that file (about 10,400 to 11,200 tokens), because the pipeline now does much more (choosers, sound, scripted gates, style matching). The saving is meant to come from elsewhere: checks done by script instead of read by Claude, and far fewer images viewed. That saving has not been measured on a real video.
