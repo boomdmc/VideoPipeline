@@ -16,7 +16,7 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 | VoxCPM2 (local) | Nothing: no key, runs on your PC (slow on CPU) | **Yes.** Apache-2.0. Label the narration as AI-made. Clone only a voice you have the right to use. |
 
 **Step 2: details** (a later dialog, only for the provider picked)
-- Google or ElevenLabs: ask how the key is provided: "Already set as an environment variable (recommended)" or "I will paste it (this session only, never saved)" (the free-text field takes the key). ElevenLabs: also ask the plan, paid or free.
+- Google or ElevenLabs: **always ask for the API key** (next section); never skip it, and use a follow-up dialog if this one is full. ElevenLabs: also ask the plan, paid or free.
 - Microsoft Thai neural: ask the **voice**, male (th-TH-NiwatNeural) or female (th-TH-PremwadeeNeural). Never preselect one or mark one recommended; record the chosen voice id. In the same dialog ask the route: "Azure AI Speech" (official; Azure key and region; commercial OK) or "edge-tts" (free; no key; test or personal only).
 - VoxCPM2: ask the **voice character**: A adult man, B adult woman, C boy, D girl. Fit it to the topic and audience (a child voice rarely suits serious news). Right after this dialog render three candidates and the user listens and picks (`voxcpm2.md`).
 
@@ -26,10 +26,18 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 
 ## API keys
 
-- **Environment variables:** `GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` with `AZURE_SPEECH_REGION`. Set once in PowerShell, then restart the app: `[Environment]::SetEnvironmentVariable("ELEVENLABS_API_KEY", "<your key>", "User")`
-- Check a variable exists without printing its value.
-- A key pasted into chat is in the transcript: use it for this session only, never write it into `brief.md`, `manifest.json`, `licence.md`, scripts, logs, commits or a README, never echo it, and suggest rotating it when the project ends.
-- Google Cloud TTS normally uses a service account or application default credentials; if an API key fails, follow the user's Google Cloud setup.
+Needed for Google TTS, ElevenLabs and the Azure route (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` with `AZURE_SPEECH_REGION`). Ask as soon as the provider is picked, before any other work.
+
+1. Check whether the variable exists, without printing it: `[bool][Environment]::GetEnvironmentVariable('<NAME>','User')`, or the process environment.
+2. Post the entry command for that provider in a message, in a `powershell` block, so the user can run it in the Terminal. The input is hidden and the key never enters the chat:
+   ```powershell
+   [Environment]::SetEnvironmentVariable('<NAME>', [Net.NetworkCredential]::new('', (Read-Host 'Paste API key' -AsSecureString)).Password, 'User')
+   ```
+   On macOS or Linux the user exports the variable in their shell profile.
+3. Ask: "Enter your <provider> API key." Options: "I saved it with the Terminal command (recommended)" and "It was already set". In the question text say the key can instead be pasted into **Something else** (the text field), and that a pasted key stays in the chat history. Never offer "I will paste it" as a button: a button has no text field.
+4. Read the key in the voice step from the process environment or `[Environment]::GetEnvironmentVariable('<NAME>','User')` (a newly saved variable is not in the running app's environment). Run the 1-line test. No key or a rejected key: stop and repeat from step 2.
+
+The command stores the key in plain text in the Windows user environment; set the variable to `$null` to remove it. A pasted key is for this session only: never write it into `brief.md`, `manifest.json`, `licence.md`, scripts, logs, commits or a README, never echo it, and suggest rotating it when the project ends. Google Cloud TTS normally uses a service account or application default credentials; if an API key fails, follow the user's Google Cloud setup.
 
 ## Provider behaviour
 
