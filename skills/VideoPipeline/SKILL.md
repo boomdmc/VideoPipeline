@@ -9,6 +9,8 @@ Fixed order. Never skip a stage (stage 5 only when the script names no places). 
 
 **Highest rule: the best possible result.** Token economy never overrides quality, scene detail or any check; when they conflict, quality wins.
 
+**House standard:** read `references/house-standard.md` at stage 0, before the first question. It applies to every video without being asked, and stage 9 checks every rule in it.
+
 ## Stages
 
 | # | Stage | Output | Gate (must pass) |
@@ -42,14 +44,14 @@ Minimums per scene: far 5, mid 8, near 8, fx 5, total 26. Establishing and wide 
 
 ## Run mode
 
-**Never choose for the user.** Every stage 0 choice comes from the user: a dialog answer, a chat answer, or words already in the request (quote them). "Recommended" only marks an option; it is never taken without an answer. "Just make a video", "test it" or auto mode do not answer anything. No choice dialog available: ask in chat as a numbered list and end the turn. Write `00_brief/choices.json` (`formats.md`) and run `gate.py <work> brief` before stage 1. Run to the end starts only after that gate passes.
+**Never choose for the user.** Every stage 0 choice comes from the user: a dialog answer, a chat answer, words already in the request (quote them), or a rule of the house standard (`from: house`). "Recommended" only marks an option; it is never taken without an answer. "Just make a video", "test it" or auto mode do not answer anything. No choice dialog available: ask in chat as a numbered list and end the turn. Write `00_brief/choices.json` (`formats.md`) and run `gate.py <work> brief` before stage 1. Run to the end starts only after that gate passes.
 
 **Web pages** (style galleries and previews, fact sources, key pages): show them in Claude's built-in browser when this session has it (`preview_start` with `url`), or in Claude in Chrome if the user asks. After the engine is picked, open its gallery for the user before the style questions. Opening is for the user: do not read or screenshot the page. No browser (cloud, terminal): give the links. Never type a key or password into a page.
 
 Stage 0 asks in this order, because later choices depend on earlier ones. Never open an engine's catalog or repo before the user picks it.
 1. **Dialog 1:** language, build engine (all five engines named; `build-method.md` says how to fit them in four options), **format** (aspect and size, with fps), **runtime** (seconds). Skip any question the user's request already answers. Record `runtime: 60` and `format: 1920x1080@30` as lines in `brief.md` (`gate.py` checks them). Offer aspect and clarity as options: 16:9 1920x1080@30 (1080p, default), 16:9 1280x720@30 (720p, fast draft), 16:9 3840x2160@30 (4K, only if the engine allows), 9:16 1080x1920@30; 1:1 and other sizes go under Other; ask fps (24, 30 or 60) only if the user cares. If the engine cannot do the format (claude-shorts-skills is 9:16, 55-70 s), say so and ask once.
 2. **Dialog 2:** the art family (Weilanx: the kind first, Art style first and recommended, then **2016 Shinkai light** as the recommended look; `build-method.md`; read `styles-<engine>.md` headings first; the message before it lists every family with counts).
-3. **Dialog 3:** the style inside that family (full list posted first, 3-4 best fits as options with links, Other = any name or number), voice provider, sound source (one answer for music, ambience and SFX; drop sources the style forbids), asset source (`look.md`; depends on the style's sample art).
+3. **Dialog 3:** the style inside that family (full list posted first, 3-4 best fits as options with links, Other = any name or number), voice provider (not asked while the house standard fixes it), sound source (one answer for music, ambience and SFX; drop sources the style forbids), asset source (`look.md`; depends on the style's sample art).
 4. **Dialog 4:** run mode (one session to the end, default; or split sessions), **captions** (burned into the picture, or SRT file only; offer only what the style allows, and write the answer as `captions:` on the style card), plus voice details when needed (**API key entry** for Google TTS, ElevenLabs or Azure, always asked: `voice-choose.md`, Microsoft Thai voice (male or female, none preselected) and route, VoxCPM2 character). For VoxCPM2 then render the 1/2/3 candidate clips (one generic sentence in the script language) so the voice is locked before the long run.
 
 - **Run to the end (default):** after stage 0 run stages 1-10 with no questions. Stop only for a gate still failing after two fixes, a commercial-use or licence block, a missing key or tool, or a planned stop. Judgement calls (VoxCPM2 line check, name pronunciation, mood fit) are settled by `gate.py` and ASR and listed under "Please spot-check" in the final report with file names.
@@ -75,7 +77,7 @@ Run `python scripts/gate.py status work/<slug>` (files are the truth; the manife
 
 ## Mode B: Recheck an existing video
 
-A folder made before `choices.json` existed gets `{"legacy": true}` there; its missing choices and emotion tags are then not failures.
+A folder made before `choices.json` existed gets `{"legacy": true}` there; its missing choices, emotion tags and house-rule lines are then not failures.
 
 1. List which stage folders exist and which are empty.
 2. Run `scripts/gate.py` for stages 1 up, then the manual items. Ignore old manifest status.
@@ -94,6 +96,7 @@ Run `scripts/gate.py` first. Then view contact sheets, not single frames: `pytho
 - **Runtime** within target. **Tone** of each line matches its storyboard tone and picture.
 - **Scenes:** counts come from `gate.py` (every scene); the sheets cover every scene for empty areas, crowding and changes since the approved previews.
 - **Licence** check done for images, music, voice; approvals recorded.
+- **House standard:** one line per rule in `qa_report.md`, `H1 PASS: evidence` (or `FAIL`, or `N/A` with the reason). A FAIL loops back like any other; `gate.py publish` needs every id.
 
 ## Loop-back rule
 
@@ -108,12 +111,12 @@ Name the earliest stage that caused the fail, redo from there. Never patch only 
 
 ## Token economy
 
-- Read a reference only when its stage arrives, once per stage that names it. Voice: only the file matching the chosen voice.
+- Read a reference when its first stage arrives; again only if its text has left the context (new or split session, context summary). Voice: only the file matching the chosen voice.
 - Style files: read the catalog headings and the picked family only; one subagent may read the 3-4 shortlisted style files (picked engine only), reply in 10 lines or fewer. Give every stage subagent the same limit. Never paste whole READMEs.
 - Stage files are tables or bullets. Manifest notes are one line. Keep large output (ffmpeg, scrape, ASR) in files and read the tail.
 - Images cost the most: contact sheets at reduced size, full size only for hero crops and anything a sheet or script flags; several small crops on one sheet.
-- Hand mechanical work (source search, ASR, log tails, link checks) to a subagent on a cheaper model that returns 10 lines; keep storyboard, drawing and every picture judgement on the main model.
-- Use `scripts/gate.py` instead of reading files or logs. Do not re-read files you just wrote or recap between stages. After a fix, rerun only the failed stage's gate and later stages.
+- No subagent for a one-command job (log tail, link check, ASR run): run it, send large output to a file, print only the result. A cheaper-model subagent that returns 10 lines is for multi-page reading such as source search; storyboard, drawing and every picture judgement stay on the main model.
+- Use `scripts/gate.py` instead of reading files or logs. Do not re-read files you just wrote or recap between stages. After a fix, rerun only the failed stage's gate and later stages, and view only the contact sheets that cover re-rendered scenes or shifted timing.
 
 ## Done means
 

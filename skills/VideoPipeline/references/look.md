@@ -4,7 +4,7 @@ Read at stage 0, 2b (character sheet) and the start of stage 6 (proof). Counting
 
 ## 1. Style card (stage 0)
 
-After the user picks engine and style, one subagent reads the style file and sample and replies in 10 lines. Write `00_brief/style.json`:
+After the user picks engine and style, a subagent reads the style file and sample and replies in 10 lines (ask the shortlist subagent again if it ran; do not start a second one). Write `00_brief/style.json`:
 
 ```json
 {"engine": "explainer-video", "style": "teded-editorial-cutout",

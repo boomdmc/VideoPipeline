@@ -5,7 +5,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 | File | Form |
 |------|------|
 | `00_brief/brief.md` | Free text, plus lines `language: th` (or `en`, `zh`; default th), `runtime: 60` (seconds) and `format: 1920x1080@30`. `gate.py voice` checks `runtime` (total voice length within 15%), `gate.py scene` checks `format`. Brief lines no dialog asks come from the user's request, else `none`: `Approver: none` and `Style proof stop: on` unless the request says otherwise (`gate.py approvals` reads both). |
-| `00_brief/choices.json` | One entry per stage 0 choice: `{"voice": {"value": "Google TTS", "from": "dialog"}}`. Keys: language, engine, format, runtime, style, voice, sound, asset_source, run_mode, captions. `from` is `dialog`, `chat`, or `request` (then `words` quotes the user). `"legacy": true` marks an older folder being rechecked. Every gate run checks it. |
+| `00_brief/choices.json` | One entry per stage 0 choice: `{"voice": {"value": "Google TTS", "from": "dialog"}}`. Keys: language, engine, format, runtime, style, voice, sound, asset_source, run_mode, captions. `from` is `dialog`, `chat`, `request` or `house` (the last two need `words`: the user's words, or the house-standard rule). `"legacy": true` marks an older folder being rechecked. Every gate run checks it. |
 | `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Optional fifth column: owner sign-off. A second source for a key fact is a repeated row with the same id. |
 | `02_script/script.md` | One numbered line each: text, fact ids, then the emotion: `1. script text [F1,F2] {tense, slow}`. Lines run 1..N; 6 or more lines need at least 3 different emotions (first word). |
 | `02_script/storyboard.json` | See below. |

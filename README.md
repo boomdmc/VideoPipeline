@@ -153,6 +153,10 @@ The gate catches missing fields, off-palette colour, text that is hard to read a
 
 In the Claude desktop app, style galleries, previews and source articles open in the built-in browser (or Claude in Chrome if you ask), so you can look before you choose. Sessions without a browser give you the links.
 
+## House standard
+
+`skills/VideoPipeline/references/house-standard.md` holds rules applied to every video without being asked: picture and sound quality, main character, variety between videos, fun tone, Gemini Flash TTS (never Lite), clear speech at -14 LUFS, commercial-use sound. Stage 9 reports each rule, and publishing is blocked until every one passes. Edit the file to set your own standard.
+
 ## Script language
 
 Claude asks for the language first, because the voice options depend on it. It is saved as a `language: th`, `en` or `zh` line in the brief, and the scripted gates read it.
@@ -199,6 +203,7 @@ skills/VideoPipeline/
     scene-rules.md            storyboard and scene detail, item craft, hero rule, checks
     sound.md                  music, ambience and effects: source choice, cues, mixing
     voice-choose.md           voice chooser, API-key handling, commercial-use status
+    house-standard.md         rules applied to every video
     voice-phrasing.md         Thai phrase splitting and pauses (Microsoft Thai neural and other local voices)
     voxcpm2.md                VoxCPM2 setup and fixes
     build-method.md           how to choose a scene engine, rules for driving any engine

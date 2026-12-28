@@ -52,8 +52,8 @@ def out(ok, stage, msg):
 
 def report(stage, problems, ok_msg=""):
     if problems:
-        extra = f" (+{len(problems) - 3} more)" if len(problems) > 3 else ""
-        out(False, stage, "; ".join(problems[:3]) + extra)
+        extra = f" (+{len(problems) - 30} more)" if len(problems) > 30 else ""
+        out(False, stage, "; ".join(problems[:30]) + extra)
     else:
         out(True, stage, ok_msg)
 
@@ -73,13 +73,13 @@ def duration(path):
 
 
 def read_lines(path):
-    return [l.rstrip("\n") for l in Path(path).read_text(encoding="utf-8").splitlines()]
+    return [l.rstrip("\n") for l in Path(path).read_text(encoding="utf-8-sig").splitlines()]
 
 
 def brief_val(w, key):
     p = w / "00_brief/brief.md"
     if p.exists():
-        m = re.search(rf"^\W*{key}\W*[:=|]\s*(.+?)\s*$", p.read_text(encoding="utf-8"), re.I | re.M)
+        m = re.search(rf"^\W*{key}\W*[:=|]\s*(.+?)\s*$", p.read_text(encoding="utf-8-sig"), re.I | re.M)
         if m:
             return m.group(1)
     return None
@@ -89,7 +89,7 @@ def lang_of(w):
     """(code, problem). Reads 'language: th|en|zh' from 00_brief/brief.md; default th."""
     p = w / "00_brief/brief.md"
     if p.exists():
-        m = re.search(r"^\W*language\W*[:=|]\s*([A-Za-z]+)", p.read_text(encoding="utf-8"), re.I | re.M)
+        m = re.search(r"^\W*language\W*[:=|]\s*([A-Za-z]+)", p.read_text(encoding="utf-8-sig"), re.I | re.M)
         if m:
             code = LANGS.get(m.group(1).lower())
             return (code, None) if code else ("th", f"brief language '{m.group(1)}' must be th, en or zh")
@@ -123,10 +123,25 @@ CHOICES = ("language", "engine", "format", "runtime", "style", "voice", "sound",
 def choices_of(w):
     """The recorded stage 0 choices, or {} when the file is missing or unreadable."""
     try:
-        d = json.loads((w / "00_brief/choices.json").read_text(encoding="utf-8"))
+        d = json.loads((w / "00_brief/choices.json").read_text(encoding="utf-8-sig"))
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def house_text():
+    p = Path(__file__).resolve().parent.parent / "references" / "house-standard.md"
+    return p.read_text(encoding="utf-8-sig") if p.exists() else ""
+
+
+def is_lite(v):
+    v = re.sub(r"(?i)\b(?:non|not|no)[\s_-]*(?:a\s+)?lite\b", "", str(v))
+    return bool(re.search(r"(?i)(?:\b|_|flash)lite(?![a-z])", v))
+
+
+def user_asked_lite(w):
+    c = choices_of(w).get("voice")
+    return isinstance(c, dict) and c.get("from") in ("chat", "request") and "lite" in str(c.get("words") or "").lower()
 
 
 def brief(w):
@@ -141,12 +156,15 @@ def brief(w):
     bad = []
     for k in CHOICES:
         c = d.get(k)
-        if not isinstance(c, dict) or not str(c.get("value", "")).strip():
+        v = c.get("value") if isinstance(c, dict) else None
+        if v is None or isinstance(v, (bool, list, dict)) or not str(v).strip():
             bad.append(f"{k} not chosen")
-        elif c.get("from") not in ("dialog", "chat", "request"):
-            bad.append(f"{k} was not chosen by the user (from must be dialog, chat or request)")
-        elif c["from"] == "request" and not str(c.get("words", "")).strip():
-            bad.append(f"{k}: from request needs the user's own words")
+        elif c.get("from") not in ("dialog", "chat", "request", "house"):
+            bad.append(f"{k} was not chosen by the user (from must be dialog, chat, request or house)")
+        elif c["from"] in ("request", "house") and not str(c.get("words") or "").strip():
+            bad.append(f"{k}: from {c['from']} needs words (the user's, or the house rule)")
+        elif k == "voice" and "Lite" in house_text() and is_lite(v) and not user_asked_lite(w):
+            bad.append("voice is a Lite model (house standard; if the user asked for it, record from chat with their words)")
     out(not bad, "brief", "; ".join(bad[:5]) if bad else "every stage 0 choice came from the user")
 
 
@@ -159,12 +177,14 @@ def script(w, fact_ids):
         m = re.match(r"\s*(\d+)\.\s+.+?\s*\[(F\d+(?:\s*,\s*F\d+)*)\]\s*(?:\{([^{}]+)\})?\s*$", l)
         if not m:
             n = re.match(r"\s*(\d+)\.", l)
-            bad.append(f"line {n.group(1) if n else '?'} has no fact id (format: 1. text [F1,F2])")
+            num = n.group(1) if n else "?"
+            bad.append(f"line {num} must end with [F1] {{emotion}}, in that order, nothing after" if re.search(r"\[F\d|\{", l)
+                       else f"line {num} has no fact id (format: 1. text [F1] {{emotion}})")
             if n:
                 nums.append(int(n.group(1)))
             continue
         nums.append(int(m.group(1)))
-        if m.group(3) and m.group(3).strip():
+        if m.group(3) and re.search(r"[^\W\d_]", m.group(3)):
             moods.append(m.group(3).strip().lower())
         elif choices_of(w).get("legacy") is not True:
             bad.append(f"line {m.group(1)} has no emotion (format: 1. text [F1] {{tense}})")
@@ -173,7 +193,7 @@ def script(w, fact_ids):
                 bad.append(f"line {m.group(1)} cites unknown {fid}")
     if nums != list(range(1, len(nums) + 1)):
         bad.append("line numbers not 1..N in order")
-    if len(moods) >= 6 and len({x.split(",")[0].strip() for x in moods}) < 3:
+    if len(moods) >= 6 and len({re.split(r"[\s,;/.|\uff0c\u3001\uff1b]+", x.strip())[0] for x in moods}) < 3:
         bad.append("flat delivery: use at least 3 different emotions across the script")
     lang, problem = lang_of(w)
     if problem:
@@ -192,7 +212,7 @@ def script(w, fact_ids):
 # ---------- stage 2b: storyboard ----------
 def board(w, lines):
     f = w / "02_script/storyboard.json"
-    data = json.loads(f.read_text(encoding="utf-8"))
+    data = json.loads(f.read_text(encoding="utf-8-sig"))
     scenes = data["scenes"] if isinstance(data, dict) else data
     bad, seen = [], {}
     for s in scenes:
@@ -239,6 +259,8 @@ def reading(w, lines):
         have.add(int(m.group(1)))
         text = m.group(3).rsplit(" | ", 1)[0]
         tag = m.group(1) + ("." + m.group(2) if m.group(2) else "")
+        if re.search(r"[{}]|\[F\d", text):
+            bad.append(f"{tag} has an emotion tag or fact id")
         if lang == "th":
             if re.search(r"[0-9\u0e50-\u0e59]", text):
                 bad.append(f"{tag} has digits")
@@ -268,7 +290,7 @@ def read_reading(w):
     f = w / "03_reading/reading.md"
     res = {}
     if f.exists():
-        for l in f.read_text(encoding="utf-8").splitlines():
+        for l in f.read_text(encoding="utf-8-sig").splitlines():
             m = re.match(r"\s*(\d+)(?:\.\d+)?\s*:\s*(.*?)\s*(?:\|.*)?$", l)
             if m and not l.lstrip().startswith("#"):
                 res[int(m.group(1))] = res.get(int(m.group(1)), "") + m.group(2)
@@ -296,7 +318,7 @@ def asr_tail(ref, asr):
 
 
 def voice(w, lines):
-    d = json.loads((w / "04_voice/durations.json").read_text(encoding="utf-8"))
+    d = json.loads((w / "04_voice/durations.json").read_text(encoding="utf-8-sig"))
     dur = {int(k): float(v) for k, v in d.items()}
     bad = []
     for n in sorted(set(lines) | set(dur)):
@@ -333,7 +355,7 @@ def voice(w, lines):
     ref = read_reading(w)
     skipped = ""
     if asr.exists():
-        tr = json.loads(asr.read_text(encoding="utf-8"))
+        tr = json.loads(asr.read_text(encoding="utf-8-sig"))
         skipped = str(tr.get("_skipped") or "").strip()
     if skipped:
         pass  # the user could not run an ASR model; the final report must say line ends were not machine-checked
@@ -438,13 +460,13 @@ def sub(w, maxchars=None):
 
 # ---------- stage 7b: sound ----------
 def sound(w, scenes):
-    cues = json.loads((w / "07_sound/cues.json").read_text(encoding="utf-8"))
+    cues = json.loads((w / "07_sound/cues.json").read_text(encoding="utf-8-sig"))
     sdur = {}
     for s in scenes:
         p = w / f"06_scene/scene_{s['no']:02d}.mp4"
         sdur[s["no"]] = duration(p) if p.exists() else float(s.get("duration") or 0)
     lic_path = w / "licence.md"
-    lic = lic_path.read_text(encoding="utf-8") if lic_path.exists() else None
+    lic = lic_path.read_text(encoding="utf-8-sig") if lic_path.exists() else None
     bad, covered = [], set()
     if lic is None:
         bad.append("licence.md missing")
@@ -518,7 +540,7 @@ def win_db(a, sr=16000, win=0.4):
 def cue_used(w, kind):
     f = w / "07_sound/cues.json"
     try:
-        return bool(json.loads(f.read_text(encoding="utf-8")).get(kind))
+        return bool(json.loads(f.read_text(encoding="utf-8-sig")).get(kind))
     except Exception:
         return False
 
@@ -587,7 +609,7 @@ def _cell(v):
 
 def approvals(w):
     """Approval A and B recorded when the brief names an approver; the style proof answer recorded when it is on."""
-    m = json.loads((w / "manifest.json").read_text(encoding="utf-8"))
+    m = json.loads((w / "manifest.json").read_text(encoding="utf-8-sig"))
     ap = _cell(brief_val(w, "approver")).lower()
     bad, parts = [], []
     named = bool(ap) and not re.match(r"(none|no\b|n/a|-|\u0e44\u0e21\u0e48|\u65e0|\u6ca1\u6709)", ap)
@@ -614,7 +636,7 @@ def approvals(w):
 def publish(w):
     """10_publish/publish.md: title, description, disclosure, thumbnail, SRT, UTM on links, full licence log."""
     pd = w / "10_publish"
-    txt = (pd / "publish.md").read_text(encoding="utf-8")
+    txt = (pd / "publish.md").read_text(encoding="utf-8-sig")
     low = txt.lower()
     bad = []
     heads = {h.strip().lower(): body for h, body in re.findall(r"(?m)^##\s+(.+?)\s*$\n((?:.*\n?)*?)(?=^##\s|\Z)", txt)}
@@ -632,23 +654,38 @@ def publish(w):
     if urls and not any("utm_" in u for u in urls):
         bad.append("Description has links but none carries utm_ parameters")
     lic = w / "licence.md"
-    if not lic.exists() or not lic.read_text(encoding="utf-8").strip():
+    if not lic.exists() or not lic.read_text(encoding="utf-8-sig").strip():
         bad.append("licence.md missing or empty")
     else:
-        lt = lic.read_text(encoding="utf-8")
+        lt = lic.read_text(encoding="utf-8-sig")
         if not re.search(r"(?i)voice|\u0e40\u0e2a\u0e35\u0e22\u0e07|\u914d\u97f3|vox|niwat|premwadee|google|eleven|azure", lt):
             bad.append("licence.md has no voice entry")
         cues = w / "07_sound/cues.json"
         if cues.exists():
             try:
-                c = json.loads(cues.read_text(encoding="utf-8"))
+                c = json.loads(cues.read_text(encoding="utf-8-sig"))
                 files = {x.get("file") for k in ("music", "ambience", "sfx") for x in c.get(k, []) if isinstance(x, dict) and x.get("file")}
                 miss = sorted(f for f in files if f not in lt)
                 if miss:
                     bad.append(f"licence.md misses {len(miss)} sound files, first {miss[0]}")
             except Exception:
                 bad.append("07_sound/cues.json unreadable for the licence check")
-    report("publish", bad, "pack complete, licence log covers voice and every sound file")
+    std = house_text()
+    lic_txt = lic.read_text(encoding="utf-8-sig") if lic.exists() else ""
+    if "Lite" in std and re.search(r"(?i)flash[\s_-]?lite", lic_txt) and not user_asked_lite(w):
+        bad.append("licence.md names a Lite model (house standard)")
+    if std and choices_of(w).get("legacy") is not True:
+        ids = re.findall(r"(?m)^\|\s*(H\d+)\s*\|", std)
+        qa = w / "09_qa/qa_report.md"
+        report_text = qa.read_text(encoding="utf-8-sig") if qa.exists() else ""
+        missing = []
+        for i in ids:
+            found = re.findall(rf"(?m)^[\s|>*-]*{i}\b[^A-Za-z\n]*(PASS|FAIL|N/A)\b(?!\s*/)(.*)$", report_text)
+            if not found or not all(st == "PASS" or (st == "N/A" and re.search(r"\w", rest)) for st, rest in found):
+                missing.append(i)
+        if missing:
+            bad.append(f"09_qa/qa_report.md: house rule {', '.join(missing)} not PASS (one line each, 'H1 PASS: evidence'; N/A needs a reason)")
+    report("publish", bad, "pack complete, licence log covers voice and every sound file, house rules reported")
 
 
 # ---------- helpers: flat area, contact sheet ----------
@@ -756,7 +793,7 @@ def style_card(w):
     if not p.exists():
         return None, ["00_brief/style.json missing (style card: references/look.md)"]
     try:
-        s = json.loads(p.read_text(encoding="utf-8"))
+        s = json.loads(p.read_text(encoding="utf-8-sig"))
     except ValueError as e:
         return None, [f"style.json is not valid JSON ({e})"]
     bad = [f"style.json missing '{k}'" for k in ("engine", "style", "line", "texture") if not str(s.get(k, "")).strip()]
@@ -780,7 +817,7 @@ def characters(w):
     if not p.exists():
         return {}, []  # allowed when no hero recurs; look() checks that
     try:
-        data = json.loads(p.read_text(encoding="utf-8"))
+        data = json.loads(p.read_text(encoding="utf-8-sig"))
     except ValueError as e:
         return {}, [f"characters.json is not valid JSON ({e})"]
     bad, by_name = [], {}
@@ -818,7 +855,7 @@ def look(w, scenes):
     if not scenes:
         sp = w / "02_script/storyboard.json"
         if sp.exists():
-            d = json.loads(sp.read_text(encoding="utf-8"))
+            d = json.loads(sp.read_text(encoding="utf-8-sig"))
             scenes = d["scenes"] if isinstance(d, dict) else d
     rule = style.get("text_on_screen") if style else None
     if not (w / "00_brief/characters.json").exists():
@@ -920,24 +957,28 @@ def status(w):
             continue
         if need == "clips":
             sc = w / "02_script/script.md"
-            total = len(re.findall(r"(?m)^\s*\d+\.\s", sc.read_text(encoding="utf-8"))) if sc.exists() else None
-            n = len(list((w / "04_voice").glob("line_*.wav"))) if (w / "04_voice").exists() else 0
+            nums = [int(x) for x in re.findall(r"(?m)^\s*(\d+)\.\s", sc.read_text(encoding="utf-8-sig"))] if sc.exists() else []
+            total = len(nums) or None
+            n = sum((w / "04_voice" / f"line_{i:02d}.wav").exists() for i in nums)
             ok = (w / "04_voice/durations.json").exists() and total is not None and n >= total
             print(f"{no:>3} {name:<10} {'done' if ok else 'todo'} ({n}/{total if total is not None else '?'} line clips)")
         elif need == "scenes":
-            total = None
+            total, nos = None, []
             sb = w / "02_script/storyboard.json"
             if sb.exists():
                 try:
-                    d = json.loads(sb.read_text(encoding="utf-8"))
-                    total = len(d["scenes"] if isinstance(d, dict) else d)
+                    d = json.loads(sb.read_text(encoding="utf-8-sig"))
+                    nos = [int(x["no"]) for x in (d["scenes"] if isinstance(d, dict) else d)]
+                    total = len(nos)
                 except Exception:
                     pass
-            n = len(list((w / "06_scene").glob("scene_*.mp4"))) if (w / "06_scene").exists() else 0
+            n = sum((w / "06_scene" / f"scene_{i:02d}.mp4").exists() for i in nos)
             ok = total is not None and n >= total
             print(f"{no:>3} {name:<10} {'done' if ok else 'todo'} ({n}/{total if total is not None else '?'} scene files)")
         else:
             ok = all((w / f).exists() for f in need)
+            if ok and name == "qa":
+                ok = not re.search(r"\bFAIL\b", (w / need[0]).read_text(encoding="utf-8-sig"))
             print(f"{no:>3} {name:<10} {'done' if ok else 'todo'}")
         if not ok and nxt is None:
             nxt = f"{no} {name}"
@@ -962,12 +1003,15 @@ def main(argv):
         print(__doc__)
         return 2
     if argv[1] == "status":
+        if len(argv) < 3 or not Path(argv[2]).is_dir():
+            print("usage: gate.py status <work folder that exists>")
+            return 2
         status(argv[2])
         return 0
     elif argv[1] == "flat":
         flat(argv[2], opt(argv, "--grid", "16x9"), float(opt(argv, "--std", 6)))
     elif argv[1] == "palette":
-        st = json.loads(Path(argv[3]).read_text(encoding="utf-8"))
+        st = json.loads(Path(argv[3]).read_text(encoding="utf-8-sig"))
         f = palette_frac(argv[2], st["palette"])
         out(f >= PALETTE_MIN, "palette", f"{f:.0%} of pixels near the style palette (min {PALETTE_MIN:.0%})")
     elif argv[1] == "contrast":
@@ -1010,7 +1054,7 @@ def main(argv):
                 elif name == "scenes" and (w / sb).exists():
                     val = quiet(board, w, get("nums"))
                 elif name == "dur" and (w / need["voice"][0]).exists():
-                    val = {int(k): float(v) for k, v in json.loads((w / need["voice"][0]).read_text(encoding="utf-8")).items()}
+                    val = {int(k): float(v) for k, v in json.loads((w / need["voice"][0]).read_text(encoding="utf-8-sig")).items()}
             except Exception:
                 pass
             cache[name] = val if val is not None else {"ids": set(), "nums": [], "scenes": [], "dur": {}}[name]
