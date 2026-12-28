@@ -24,6 +24,12 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 
 **Record in `brief.md`:** provider, route, plan, voice character (VoxCPM2), key source (variable name only), commercial status (OK, NOT OK, unconfirmed). Never the key.
 
+## Gemini TTS (Google TTS with emotion)
+
+- Send the line as the text and the emotion in `speech_metadata.style` on the same part. An instruction written into the text gets read aloud (a 3 s line came out 14 s).
+- An AI Studio key works with the Gemini TTS models, not with Cloud Text-to-Speech (HTTP 401).
+- Compare each clip's length with the line's expected length; far longer means an instruction was spoken.
+
 ## API keys
 
 Needed for Google TTS, ElevenLabs and the Azure route (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` with `AZURE_SPEECH_REGION`). Ask as soon as the provider is picked, before any other work.
