@@ -155,7 +155,7 @@ In the Claude desktop app, style galleries, previews and source articles open in
 
 ## House standard
 
-`skills/VideoPipeline/references/house-standard.md` holds rules applied to every video without being asked: picture and sound quality, main character, variety between videos, fun tone, Gemini Flash TTS (never Lite), clear speech at -14 LUFS, commercial-use sound. Stage 9 reports each rule, and publishing is blocked until every one passes. Edit the file to set your own standard.
+`skills/VideoPipeline/references/house-standard.md` holds the default rules for every video. Every choice is still asked; the rules set the recommended answer and the quality checks: picture and sound quality, main character, variety between videos, fun tone, Gemini Flash TTS recommended (not Lite), clear speech at -14 LUFS, commercial-use sound. Stage 9 reports each rule, and publishing is blocked until every one passes. Edit the file to set your own standard.
 
 ## Script language
 

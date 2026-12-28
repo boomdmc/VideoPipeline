@@ -161,6 +161,8 @@ def brief(w):
             bad.append(f"{k} not chosen")
         elif c.get("from") not in ("dialog", "chat", "request", "house"):
             bad.append(f"{k} was not chosen by the user (from must be dialog, chat, request or house)")
+        elif c["from"] == "house" and k != "captions":
+            bad.append(f"{k} must be asked: from house is only for captions")
         elif c["from"] in ("request", "house") and not str(c.get("words") or "").strip():
             bad.append(f"{k}: from {c['from']} needs words (the user's, or the house rule)")
         elif k == "voice" and "Lite" in house_text() and is_lite(v) and not user_asked_lite(w):

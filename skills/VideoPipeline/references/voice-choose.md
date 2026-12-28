@@ -6,7 +6,7 @@ Read at stage 0, once. Voice comes from an external TTS chosen in the brief. Aft
 
 Use a choice dialog, not free text. Every option shows what it needs and whether commercial use is allowed. Show only providers that support the script language (`language.md`, "Voices by language"); Microsoft Thai neural is Thai only.
 
-**Step 1: provider** (while the house standard fixes the provider, skip this step and record `from: house`; ask only if the user wants another)
+**Step 1: provider** (always ask; list Google TTS first, marked Recommended, per house rule H6)
 
 | Option | Needs | Commercial use |
 |--------|-------|----------------|
