@@ -43,10 +43,10 @@ The command stores the key in plain text in the Windows user environment; set th
 
 | Provider | Tone control | Hand phrase splitting | Notes |
 |----------|--------------|-----------------------|-------|
-| ElevenLabs | Tone tags per segment, strongest emotion | No | |
-| Google TTS | Style prompt | No | Cheaper, good for news. |
-| Microsoft Thai neural | SSML (Azure route) | **Yes** | edge-tts takes no custom SSML. |
-| VoxCPM2 | Clone from a reference clip | Commas in reading text | Free, CPU. |
+| ElevenLabs | Emotion tag per line from the script; strongest emotion | No | |
+| Google TTS | Style prompt per line (use Gemini TTS for emotion) | No | Cheaper, good for news. |
+| Microsoft Thai neural | Rate, pitch and volume per line (SSML prosody, or edge-tts flags) | **Yes** | edge-tts takes no custom SSML. Narrower emotional range: say so in the report. |
+| VoxCPM2 | Style note per line (`voxcpm2.md`) | Commas in reading text | Free, CPU. |
 | Other local or open-source | varies | **Yes** | Same as Microsoft Thai neural. |
 
 ThonburianTTS is dropped unless the user asks again. Before the full run test one sentence for quality, names, numbers and tone. Check every voice's licence before publishing and add "narration made with AI" to the description.

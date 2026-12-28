@@ -117,13 +117,46 @@ def facts(w):
 
 
 # ---------- stage 2: script ----------
+CHOICES = ("language", "engine", "format", "runtime", "style", "voice", "sound", "asset_source", "run_mode", "captions")
+
+
+def choices_of(w):
+    """The recorded stage 0 choices, or {} when the file is missing or unreadable."""
+    try:
+        d = json.loads((w / "00_brief/choices.json").read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def brief(w):
+    """Every stage 0 choice must come from the user. A default or a guess fails."""
+    d = choices_of(w)
+    if d.get("legacy") is True:
+        out(True, "brief", "older folder (legacy): choices were not recorded")
+        return
+    if not d:
+        out(False, "brief", "00_brief/choices.json is missing or unreadable: ask the user the stage 0 questions before any other work")
+        return
+    bad = []
+    for k in CHOICES:
+        c = d.get(k)
+        if not isinstance(c, dict) or not str(c.get("value", "")).strip():
+            bad.append(f"{k} not chosen")
+        elif c.get("from") not in ("dialog", "chat", "request"):
+            bad.append(f"{k} was not chosen by the user (from must be dialog, chat or request)")
+        elif c["from"] == "request" and not str(c.get("words", "")).strip():
+            bad.append(f"{k}: from request needs the user's own words")
+    out(not bad, "brief", "; ".join(bad[:5]) if bad else "every stage 0 choice came from the user")
+
+
 def script(w, fact_ids):
     f = w / "02_script/script.md"
-    nums, bad = [], []
+    nums, bad, moods = [], [], []
     for l in read_lines(f):
         if not l.strip() or l.lstrip().startswith("#"):
             continue
-        m = re.match(r"\s*(\d+)\.\s+.+?\s*\[(F\d+(?:\s*,\s*F\d+)*)\]\s*$", l)
+        m = re.match(r"\s*(\d+)\.\s+.+?\s*\[(F\d+(?:\s*,\s*F\d+)*)\]\s*(?:\{([^{}]+)\})?\s*$", l)
         if not m:
             n = re.match(r"\s*(\d+)\.", l)
             bad.append(f"line {n.group(1) if n else '?'} has no fact id (format: 1. text [F1,F2])")
@@ -131,11 +164,17 @@ def script(w, fact_ids):
                 nums.append(int(n.group(1)))
             continue
         nums.append(int(m.group(1)))
+        if m.group(3) and m.group(3).strip():
+            moods.append(m.group(3).strip().lower())
+        elif choices_of(w).get("legacy") is not True:
+            bad.append(f"line {m.group(1)} has no emotion (format: 1. text [F1] {{tense}})")
         for fid in re.split(r"\s*,\s*", m.group(2)):
             if fact_ids and fid not in fact_ids:
                 bad.append(f"line {m.group(1)} cites unknown {fid}")
     if nums != list(range(1, len(nums) + 1)):
         bad.append("line numbers not 1..N in order")
+    if len(moods) >= 6 and len({x.split(",")[0].strip() for x in moods}) < 3:
+        bad.append("flat delivery: use at least 3 different emotions across the script")
     lang, problem = lang_of(w)
     if problem:
         bad.append(problem)
@@ -865,7 +904,7 @@ def opt(args, name, default):
 def status(w):
     """List which stage outputs exist. Files are the truth, not manifest.json. Run the gates for pass/fail."""
     w = Path(w)
-    rows = [("0", "brief", ["00_brief/brief.md", "00_brief/style.json"]), ("1", "facts", ["01_news/facts.md"]),
+    rows = [("0", "brief", ["00_brief/brief.md", "00_brief/style.json", "00_brief/choices.json"]), ("1", "facts", ["01_news/facts.md"]),
             ("2", "script", ["02_script/script.md"]), ("2b", "storyboard", ["02_script/storyboard.json"]),
             ("3", "reading", ["03_reading/reading.md"]), ("4", "voice", "clips"),
             ("5", "map", None), ("6", "scene", "scenes"), ("7", "sub", ["07_sub/subs.srt"]),
@@ -938,8 +977,8 @@ def main(argv):
         return 0
     else:
         w = Path(argv[1])
-        order = ["facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix", "approvals", "publish"]
-        alias = {"1": "facts", "2": "script", "2b": "board", "3": "reading", "4": "voice", "6": "scene", "7": "sub", "7b": "sound", "8": "mix", "10": "publish"}
+        order = ["brief", "facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix", "approvals", "publish"]
+        alias = {"0": "brief", "1": "facts", "2": "script", "2b": "board", "3": "reading", "4": "voice", "6": "scene", "7": "sub", "7b": "sound", "8": "mix", "10": "publish"}
         want = [alias.get(x, x) for x in argv[2:]]
         unknown = [x for x in want if x not in order]
         if unknown:
@@ -947,8 +986,10 @@ def main(argv):
             return 2
         explicit = bool(want)
         want = want or order
+        if explicit and "brief" not in want:
+            want = ["brief"] + want  # no stage runs on choices the user never made
         sb = "02_script/storyboard.json"
-        need = {"facts": ["01_news/facts.md"], "script": ["02_script/script.md"], "board": [sb], "look": [],
+        need = {"brief": [], "facts": ["01_news/facts.md"], "script": ["02_script/script.md"], "board": [sb], "look": [],
                 "reading": ["03_reading/reading.md"], "voice": ["04_voice/durations.json"], "scene": ["06_scene", sb],
                 "sub": ["07_sub/subs.srt"], "sound": ["07_sound/cues.json", sb], "mix": ["08_mix/final.mp4"],
                 "approvals": ["manifest.json"], "publish": ["10_publish/publish.md"]}
@@ -984,7 +1025,10 @@ def main(argv):
                     print(f"SKIP {st}: {missing} not found")
                 continue
             try:
-                if st == "facts": cache["ids"] = facts(w)
+                if st == "brief":
+                    if explicit or (w / "00_brief").exists():
+                        brief(w)
+                elif st == "facts": cache["ids"] = facts(w)
                 elif st == "script": cache["nums"] = script(w, get("ids"))
                 elif st == "board": cache["scenes"] = board(w, get("nums"))
                 elif st == "look": look(w, get("scenes"))

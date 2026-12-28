@@ -36,6 +36,6 @@ Right after the stage 0 choices (so the voice is locked before the long run), re
 
 **Other**
 - Commas in `reading.md` give natural pauses. Put them at clause boundaries so each phrase is 20 to 50 characters; never inside a word, name or number, and never between a verb and its object.
-- Tone per line: none. The cloned reference sets one tone for the whole video; say so in the final report.
+- **Emotion per line:** clone with style control instead: `model.generate(text="(<emotion, pace>)<line>", reference_wav_path=ref, cfg_value=2.0, inference_timesteps=10, seed=42)`, without `prompt_wav_path` and `prompt_text`, using this one mode for every line. Documented by VoxCPM2; its effect on Thai is not tested here. Render two lines with different emotions first: if the voice changes, the note is read aloud (the ASR check shows it) or no difference is audible, use the transcript clone above and report that the narration has one tone.
 - Output is 48 kHz mono. Resample once in the mix, then follow stage 8 loudness.
 - Licence Apache-2.0, commercial use allowed.
