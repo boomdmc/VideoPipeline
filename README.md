@@ -149,6 +149,10 @@ Counting detail items does not make a video look like the style you picked. Five
 
 The gate catches missing fields, off-palette colour, text that is hard to read and empty areas. It cannot tell whether a drawing looks like the style: the palette is broad, so a generic drawing can still pass. That judgement stays with the style proof.
 
+## Looking at styles in the browser
+
+In the Claude desktop app, style galleries, previews and source articles open in the built-in browser (or Claude in Chrome if you ask), so you can look before you choose. Sessions without a browser give you the links.
+
 ## Script language
 
 Claude asks for the language first, because the voice options depend on it. It is saved as a `language: th`, `en` or `zh` line in the brief, and the scripted gates read it.
