@@ -24,7 +24,7 @@ Read once at stage 0. The user **picks the engine first**; only then open that e
 
 ## Links for each option
 
-Each option carries a **preview link**, the **style or skill file link** and one line on why it fits. Write full URLs inside the option text (the dialog may not render links) and list the options with clickable links in a message just before it. Open every link first. Example: `Storybook Paper-Cut Animation. Preview: https://doorlessai.github.io/explainer-video/cards/teded-editorial-cutout.webp  File: https://github.com/doorlessai/explainer-video/blob/main/styles/teded-editorial-cutout/STYLE.md  Fits: warm, editorial, calm explainer.`
+Each option carries a **preview link**, the **style or skill file link** and one line on why it fits. Write full URLs inside the option text (the dialog may not render links) and list the options with clickable links in a message just before it. Check every link with a status request (`curl -sI`); do not load the pages into context. Example: `Storybook Paper-Cut Animation. Preview: https://doorlessai.github.io/explainer-video/cards/teded-editorial-cutout.webp  File: https://github.com/doorlessai/explainer-video/blob/main/styles/teded-editorial-cutout/STYLE.md  Fits: warm, editorial, calm explainer.`
 
 ## Driving the engine (stage 6)
 

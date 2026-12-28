@@ -20,7 +20,7 @@ Read only when the voice is VoxCPM2.
 Right after the stage 0 choices (so the voice is locked before the long run), render 3 candidate clips of one generic Thai sentence from that description, label them **1, 2 and 3**, and send them to the user to listen. The user picks one. That clip becomes the reference for every line (Fault 1 below). Never clone a real person's voice, child or adult, without their consent.
 
 **Fault 1: a different voice on every line.** Voice design makes a new person per call.
-- Pick the best clip, then clone it for all lines:
+- Pick the best clip, then clone it for all lines. Use the per-line emotion call ("Emotion per line" below); this transcript clone is the fallback:
   `model.generate(text=..., prompt_wav_path=ref, prompt_text=<exactly what the ref says>, reference_wav_path=ref, cfg_value=2.0, inference_timesteps=10)`
 - The user chooses the clip by listening.
 - Never mix design-mode and clone-mode lines in one video.

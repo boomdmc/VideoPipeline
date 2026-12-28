@@ -180,7 +180,7 @@ def script(w, fact_ids):
         bad.append(problem)
     cls = re.compile(SCRIPT_CLASS[lang])
     for l in read_lines(f):
-        m = re.match(r"\s*(\d+)\.\s+(.*?)\s*(?:\[F[^\]]*\])?\s*$", l)
+        m = re.match(r"\s*(\d+)\.\s+(.*?)\s*(?:\[F[^\]]*\])?\s*(?:\{[^{}]*\})?\s*$", l)
         if m:
             letters = len(re.findall(r"[A-Za-z\u0e00-\u0e7f\u4e00-\u9fff]", m.group(2)))
             if letters >= 5 and len(cls.findall(m.group(2))) / letters < 0.3:
@@ -426,6 +426,8 @@ def sub(w, maxchars=None):
             bad.append(f"cue {rows[0]} overlaps previous")
         prev_end = e
         body = rows[2:]
+        if any(re.search(r"\[F\d+|\{[^{}]*\}", r) for r in body):
+            bad.append(f"cue {rows[0]} shows a fact id or emotion tag")
         if len(body) > 2:
             bad.append(f"cue {rows[0]} has {len(body)} lines")
         for r in body:
