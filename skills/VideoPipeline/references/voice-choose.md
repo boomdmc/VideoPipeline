@@ -34,6 +34,8 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 
 Needed for Google TTS, ElevenLabs and the Azure route (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` with `AZURE_SPEECH_REGION`). Ask as soon as the provider is picked, before any other work.
 
+**Cloud session** (claude.ai, no Terminal on the user's PC): skip steps 2 and 3. Do not ask for the key in chat. The user adds it in the cloud environment settings (Network secrets, or an environment variable, which needs a new session) and says when it is saved. A key pasted into the chat anyway: tell the user to revoke it after this video.
+
 1. Check whether the variable exists, without printing it: `[bool][Environment]::GetEnvironmentVariable('<NAME>','User')`, or the process environment.
 2. Post the entry command for that provider in a message, in a `powershell` block, so the user can run it in the Terminal. The input is hidden and the key never enters the chat:
    ```powershell
