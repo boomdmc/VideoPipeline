@@ -134,16 +134,6 @@ def house_text():
     return p.read_text(encoding="utf-8-sig") if p.exists() else ""
 
 
-def is_lite(v):
-    v = re.sub(r"(?i)\b(?:non|not|no)[\s_-]*(?:a\s+)?lite\b", "", str(v))
-    return bool(re.search(r"(?i)(?:\b|_|flash)lite(?![a-z])", v))
-
-
-def user_asked_lite(w):
-    c = choices_of(w).get("voice")
-    return isinstance(c, dict) and c.get("from") in ("chat", "request") and "lite" in str(c.get("words") or "").lower()
-
-
 def brief(w):
     """Every stage 0 choice must come from the user. A default or a guess fails."""
     d = choices_of(w)
@@ -159,15 +149,11 @@ def brief(w):
         v = c.get("value") if isinstance(c, dict) else None
         if v is None or isinstance(v, (bool, list, dict)) or not str(v).strip():
             bad.append(f"{k} not chosen")
-        elif c.get("from") not in ("dialog", "chat", "request", "house"):
-            bad.append(f"{k} was not chosen by the user (from must be dialog, chat, request or house)")
-        elif c["from"] == "house" and k != "captions":
-            bad.append(f"{k} must be asked: from house is only for captions")
-        elif c["from"] in ("request", "house") and not str(c.get("words") or "").strip():
-            bad.append(f"{k}: from {c['from']} needs words (the user's, or the house rule)")
-        elif k == "voice" and "Lite" in house_text() and is_lite(v) and not user_asked_lite(w):
-            bad.append("voice is a Lite model (house standard; if the user asked for it, record from chat with their words)")
-    out(not bad, "brief", "; ".join(bad[:5]) if bad else "every stage 0 choice came from the user")
+        elif c.get("from") not in ("dialog", "chat", "request"):
+            bad.append(f"{k} was not chosen by the user (from must be dialog, chat or request)")
+        elif c["from"] == "request" and not str(c.get("words") or "").strip():
+            bad.append(f"{k}: from request needs the user's own words")
+    out(not bad, "brief", "; ".join(bad) if bad else "every stage 0 choice came from the user")
 
 
 def script(w, fact_ids):
@@ -673,9 +659,6 @@ def publish(w):
             except Exception:
                 bad.append("07_sound/cues.json unreadable for the licence check")
     std = house_text()
-    lic_txt = lic.read_text(encoding="utf-8-sig") if lic.exists() else ""
-    if "Lite" in std and re.search(r"(?i)flash[\s_-]?lite", lic_txt) and not user_asked_lite(w):
-        bad.append("licence.md names a Lite model (house standard)")
     if std and choices_of(w).get("legacy") is not True:
         ids = re.findall(r"(?m)^\|\s*(H\d+)\s*\|", std)
         qa = w / "09_qa/qa_report.md"

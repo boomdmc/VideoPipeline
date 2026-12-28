@@ -6,7 +6,7 @@ Read at stage 0, once. Voice comes from an external TTS chosen in the brief. Aft
 
 Use a choice dialog, not free text. Every option shows what it needs and whether commercial use is allowed. Show only providers that support the script language (`language.md`, "Voices by language"); Microsoft Thai neural is Thai only.
 
-**Step 1: provider** (always ask; list Google TTS first, marked Recommended, per house rule H6)
+**Step 1: provider**
 
 | Option | Needs | Commercial use |
 |--------|-------|----------------|
@@ -34,7 +34,7 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 
 Needed for Google TTS, ElevenLabs and the Azure route (`GOOGLE_TTS_API_KEY`, `ELEVENLABS_API_KEY`, `AZURE_SPEECH_KEY` with `AZURE_SPEECH_REGION`). Ask as soon as the provider is picked, before any other work.
 
-**Cloud session** (claude.ai, no Terminal on the user's PC): skip steps 2 and 3. Do not ask for the key in chat. The user adds it in the cloud environment settings (Network secrets, or an environment variable, which needs a new session) and says when it is saved. Check for the key before Dialog 1; if a new session is needed, say so then, before any other question. A missing or rejected key: ask the user to fix it in those settings, never post the command. A key pasted into the chat anyway: tell the user to revoke it after this video.
+**Cloud session** (claude.ai, no Terminal on the user's PC): skip steps 2 and 3. Do not ask for the key in chat. The user adds it in the cloud environment settings (Network secrets, or an environment variable, which needs a new session) and says when it is saved. Before Dialog 1, say which providers already have a key in this environment: adding one needs a new session. A missing or rejected key: ask the user to fix it in those settings, never post the command. A key pasted into the chat anyway: tell the user to revoke it after this video.
 
 1. Check whether the variable exists, without printing it: `[bool][Environment]::GetEnvironmentVariable('<NAME>','User')`, or the process environment.
 2. Post the entry command for that provider in a message, in a `powershell` block, so the user can run it in the Terminal. The input is hidden and the key never enters the chat:
