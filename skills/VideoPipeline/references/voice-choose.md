@@ -16,13 +16,13 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 | VoxCPM2 (local) | Nothing: no key, runs on your PC (slow on CPU) | **Yes.** Apache-2.0. Label the narration as AI-made. Clone only a voice you have the right to use. |
 
 **Step 2: details** (a later dialog, only for the provider picked)
-- Google or ElevenLabs: **always ask for the API key** (next section); never skip it, and use a follow-up dialog if this one is full. ElevenLabs: also ask the plan, paid or free.
+- Google or ElevenLabs: **always ask for the API key** (next section); never skip it, and use a follow-up dialog if this one is full. ElevenLabs: also ask the plan, paid or free. Then, before stage 1, render one short sentence in the script language with 2 different voices, send them as **1 and 2**, and the user picks (Other: any voice the provider lists). Never pick the voice yourself; add its name to the `voice` value and reuse that clip.
 - Microsoft Thai neural: ask the **voice**, male (th-TH-NiwatNeural) or female (th-TH-PremwadeeNeural). Never preselect one or mark one recommended; record the chosen voice id. In the same dialog ask the route: "Azure AI Speech" (official; Azure key and region; commercial OK) or "edge-tts" (free; no key; test or personal only).
 - VoxCPM2: ask the **voice character**: A adult man, B adult woman, C boy, D girl. Fit it to the topic and audience (a child voice rarely suits serious news). Right after this dialog render three candidates and the user listens and picks (`voxcpm2.md`).
 
 **Step 3: commercial check.** For business use (the brief names a KPI or campaign) on a non-commercial or unconfirmed route, stop and say so. The user may switch voice or knowingly accept the risk; record which.
 
-**Record in `brief.md`:** provider, route, plan, voice character (VoxCPM2), key source (variable name only), commercial status (OK, NOT OK, unconfirmed). Never the key.
+**Record in `brief.md`:** provider, route, plan, voice name (Google, ElevenLabs), voice character (VoxCPM2), key source (variable name only), commercial status (OK, NOT OK, unconfirmed). Never the key.
 
 ## Gemini TTS (Google TTS with emotion)
 

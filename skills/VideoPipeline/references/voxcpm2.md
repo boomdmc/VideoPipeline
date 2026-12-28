@@ -17,7 +17,7 @@ Read only when the voice is VoxCPM2.
 | Boy | `(A young boy, bright and curious voice)` |
 | Girl | `(A young girl, bright and cheerful voice)` |
 
-Right after the stage 0 choices (so the voice is locked before the long run), render 3 candidate clips of one generic Thai sentence from that description, label them **1, 2 and 3**, and send them to the user to listen. The user picks one. That clip becomes the reference for every line (Fault 1 below). Never clone a real person's voice, child or adult, without their consent.
+Right after the stage 0 choices (so the voice is locked before the long run), render 3 candidate clips of one generic sentence in the script language from that description, label them **1, 2 and 3**, and send them to the user to listen. The user picks one. That clip becomes the reference for every line (Fault 1 below). Never clone a real person's voice, child or adult, without their consent.
 
 **Fault 1: a different voice on every line.** Voice design makes a new person per call.
 - Pick the best clip, then clone it for all lines. Use the per-line emotion call ("Emotion per line" below); this transcript clone is the fallback:
@@ -27,7 +27,7 @@ Right after the stage 0 choices (so the voice is locked before the long run), re
 - If the reference clip is itself faulty, set `prompt_text` to what it really says.
 
 **Fault 2: the first word is swallowed.** Random, any line can be hit. Silence trimming is not the cause.
-- After generation, transcribe every clip with `biodatlab/whisper-th-small-combined` (transformers ASR pipeline, language th). Compare the first 2-3 words and the whole line with `reading.md`. Write the transcript to a UTF-8 file (the Windows console cp874 garbles Thai).
+- After generation, transcribe every clip with a Whisper ASR pipeline (transformers): Thai `biodatlab/whisper-th-small-combined`, English or Chinese `openai/whisper-small` with that language. Compare the first 2-3 words and the whole line with `reading.md`. Write the transcript to a UTF-8 file (the Windows console cp874 garbles Thai).
 - On a mismatch, regenerate 3-4 times (same text, a leading comma, a comma after the first word). Keep the one whose transcript matches best with no extra words at the end.
 - The model can also add stray sound or invented words **after** the line (a mumble, a syllable). Compare the transcript's end with the reading text too, and save every transcript to `04_voice/asr.json` (`formats.md`). `gate.py voice` flags extra letters after the last words. Trim at the end of the last real word, or regenerate.
 - **Tails:** cut 150 ms after the last real word, then fade the last 60 ms of the real signal (cut earlier if a stray sound sits inside those 150 ms; regenerate the line if the gate still fails). Do not synthesise a tail (generated noise sounds like a hiss). If the raw tail past the word holds the stray sound, fade it out, never keep it.
