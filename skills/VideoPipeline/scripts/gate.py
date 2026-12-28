@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scripted gates for news-video-pipeline. Prints one short line per check.
+"""Scripted gates for VideoPipeline. Prints one short line per check.
 
   python gate.py <workdir> [stage ...]     stages: facts script board look reading voice scene sub sound mix approvals publish
                                            (numbers work too: 1 2 2b 3 4 6 7 7b 8 10). Name a stage to rerun it alone: it reads its inputs from the files.
