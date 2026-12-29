@@ -87,21 +87,12 @@ Built for marketing and communications teams, creators and agencies who need vid
 ## 🧭 How it works
 
 ```mermaid
-flowchart TB
-    subgraph PLAN["📝 Plan"]
-        direction LR
-        A[0 Brief] --> B[1 Facts] --> C[2 Script] --> D[2b Storyboard]
-    end
-    subgraph MAKE["🎬 Make"]
-        direction LR
-        E[3 Reading] --> F[4 Voice] --> G[5 Map] --> H[6 Scenes] --> I[7 Subtitles] --> J[7b Sound]
-    end
-    subgraph SHIP["✅ Ship"]
-        direction LR
-        K[8 Mix] --> L[9 QA] --> M[10 Publish]
-    end
+flowchart LR
+    PLAN["📝 <b>Plan</b><br/>0 Brief<br/>1 Facts<br/>2 Script<br/>2b Storyboard"]
+    MAKE["🎬 <b>Make</b><br/>3 Reading<br/>4 Voice<br/>5 Map<br/>6 Scenes<br/>7 Subtitles<br/>7b Sound"]
+    SHIP["✅ <b>Ship</b><br/>8 Mix<br/>9 QA<br/>10 Publish"]
     PLAN --> MAKE --> SHIP
-    L -. "fail: back to the stage that caused it" .-> PLAN
+    SHIP -. "a fail goes back to its stage" .-> MAKE
 ```
 
 Claude works in `work/<slug>/`, one folder per stage, with a `manifest.json` that records status and approvals.
@@ -130,12 +121,10 @@ Claude works in `work/<slug>/`, one folder per stage, with a `manifest.json` tha
 
 ### Four rules that never bend
 
-| | |
-|---|---|
-| 🚦 **Gate first** | A failing stage is fixed inside that stage. It never moves on. |
-| ↩️ **Loop back** | A late problem goes back to the stage that caused it. The final mp4 is never patched. |
-| 🎨 **Detail is never traded away** | Scene minimums apply on every run, including when saving tokens. |
-| 🙋 **Claude never picks for you** | Every choice is asked, or quoted from your own words. |
+- 🚦 **Gate first.** A failing stage is fixed inside that stage. It never moves on.
+- ↩️ **Loop back.** A late problem goes back to the stage that caused it. The final mp4 is never patched.
+- 🎨 **Detail is never traded away.** Scene minimums apply on every run, including when saving tokens.
+- 🙋 **Claude never picks for you.** Every choice is asked, or quoted from your own words.
 
 ---
 
