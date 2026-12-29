@@ -86,14 +86,11 @@ Built for marketing and communications teams, creators and agencies who need vid
 
 ## 🧭 How it works
 
-```mermaid
-flowchart LR
-    PLAN["📝 <b>Plan</b><br/>0 Brief<br/>1 Facts<br/>2 Script<br/>2b Storyboard"]
-    MAKE["🎬 <b>Make</b><br/>3 Reading<br/>4 Voice<br/>5 Map<br/>6 Scenes<br/>7 Subtitles<br/>7b Sound"]
-    SHIP["✅ <b>Ship</b><br/>8 Mix<br/>9 QA<br/>10 Publish"]
-    PLAN --> MAKE --> SHIP
-    SHIP -. "a fail goes back to its stage" .-> MAKE
-```
+| 📝 Plan | 🎬 Make | ✅ Ship |
+|:---:|:---:|:---:|
+| **0** Brief<br>**1** Facts<br>**2** Script<br>**2b** Storyboard | **3** Reading<br>**4** Voice<br>**5** Map<br>**6** Scenes<br>**7** Subtitles<br>**7b** Sound | **8** Mix<br>**9** QA<br>**10** Publish |
+
+A failed check sends the work back to the stage that caused it, then forward again.
 
 Claude works in `work/<slug>/`, one folder per stage, with a `manifest.json` that records status and approvals.
 
