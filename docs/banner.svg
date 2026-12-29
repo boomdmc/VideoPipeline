@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="t d">
+  <title id="t">VideoPipeline</title>
+  <desc id="d">A gated video pipeline for Claude: brief to publish, in English, Thai or Chinese.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="0.55" stop-color="#1e1b4b"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" rx="24" fill="url(#bg)"/>
+
+  <!-- film strip -->
+  <g fill="#ffffff" opacity="0.08">
+    <path d="M40 24h24v14H40zm56 0h24v14H96zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24z"/>
+    <path d="M40 322h24v14H40zm56 0h24v14H96zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24zm56 0h24v14h-24z"/>
+  </g>
+
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" text-anchor="middle">
+    <text x="640" y="142" font-size="84" font-weight="800" fill="#ffffff" letter-spacing="-1">Video<tspan fill="url(#accent)">Pipeline</tspan></text>
+    <text x="640" y="192" font-size="28" fill="#cbd5e1">Gated news and marketing videos, from brief to publish</text>
+  </g>
+
+  <!-- stages -->
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle">
+    <g fill="#ffffff" fill-opacity="0.08" stroke="url(#accent)" stroke-width="1.5">
+      <rect x="146" y="234" width="112" height="44" rx="22"/>
+      <rect x="290" y="234" width="112" height="44" rx="22"/>
+      <rect x="434" y="234" width="112" height="44" rx="22"/>
+      <rect x="578" y="234" width="124" height="44" rx="22"/>
+      <rect x="734" y="234" width="112" height="44" rx="22"/>
+      <rect x="878" y="234" width="112" height="44" rx="22"/>
+      <rect x="1022" y="234" width="112" height="44" rx="22"/>
+    </g>
+    <g fill="#e2e8f0">
+      <text x="202" y="263">Facts</text>
+      <text x="346" y="263">Script</text>
+      <text x="490" y="263">Voice</text>
+      <text x="640" y="263">Scenes</text>
+      <text x="790" y="263">Sound</text>
+      <text x="934" y="263">QA</text>
+      <text x="1078" y="263">Publish</text>
+    </g>
+    <g fill="#22d3ee">
+      <text x="274" y="263">›</text>
+      <text x="418" y="263">›</text>
+      <text x="562" y="263">›</text>
+      <text x="718" y="263">›</text>
+      <text x="862" y="263">›</text>
+      <text x="1006" y="263">›</text>
+    </g>
+  </g>
+</svg>
