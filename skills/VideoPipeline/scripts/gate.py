@@ -4,7 +4,8 @@
   python gate.py <workdir> [stage ...]     stages: facts script board look reading voice scene sub sound mix approvals publish
                                            (numbers work too: 1 2 2b 3 4 6 7 7b 8 10). Name a stage to rerun it alone: it reads its inputs from the files.
                                            A named stage whose output is missing FAILS; with no stage named, missing outputs are skipped.
-  python gate.py status <workdir>      which stage outputs exist and the next stage to do (resume after a stop; no gate run)
+  python gate.py preflight <workdir>   tools, packages, font and key the chosen engine, voice and language need (stage 0)
+  python gate.py status <workdir>      which stage outputs exist, which are older than their inputs, and the next stage (no gate run)
   python gate.py flat <image> [--grid 16x9] [--std 6]     flat empty area (>= 1/8 frame) in a still
   python gate.py sheet <video> <outdir> [--every 2] [--cols 3] [--rows 3] [--width 480]   contact sheets
   python gate.py palette <image> <style.json>      share of pixels near the style card palette
@@ -15,7 +16,7 @@ Optional brief lines `runtime: <seconds>` and `format: <W>x<H>@<fps>` make the s
 Needs python 3.9+ and ffmpeg/ffprobe on PATH. `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy.
 Exit code 1 if any check fails. Prints line numbers, never Thai text (Windows console safe).
 """
-import io, json, re, subprocess, sys
+import importlib.util, io, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 try:
@@ -126,8 +127,12 @@ def facts(w):
             continue
         ids.add(m.group(1))
         cols = [c.strip() for c in l.strip().strip("|").split("|")]
-        if not re.search(r"https?://", cols[2] if len(cols) > 2 else l):
-            bad.append(f"{m.group(1)} no url")
+        source = cols[2] if len(cols) > 2 else l
+        if re.match(r"internal:\s*\S", source, re.I):  # a company claim with no public page
+            if not (len(cols) > 4 and cols[4]):
+                bad.append(f"{m.group(1)} is internal and has no owner sign-off in column 5")
+        elif not re.search(r"https?://", source):
+            bad.append(f"{m.group(1)} no url (or internal:<document> with a sign-off)")
         if not (len(cols) > 3 and re.search(r"\d{4}", cols[3])):
             bad.append(f"{m.group(1)} no date in column 4")
     if not ids:
@@ -137,7 +142,8 @@ def facts(w):
 
 
 # ---------- stage 2: script ----------
-CHOICES = ("language", "engine", "format", "runtime", "style", "voice", "sound", "asset_source", "run_mode", "captions")
+CHOICES = ("topic", "audience", "kpi", "cta",
+           "language", "engine", "format", "runtime", "style", "voice", "sound", "asset_source", "run_mode", "captions")
 
 
 def choices_of(w):
@@ -163,17 +169,24 @@ def brief(w):
     if not d:
         out(False, "brief", "00_brief/choices.json is missing or unreadable: ask the user the stage 0 questions before any other work")
         return
-    bad = []
-    for k in CHOICES:
-        c = d.get(k)
-        v = c.get("value") if isinstance(c, dict) else None
-        if v is None or isinstance(v, (bool, list, dict)) or not str(v).strip():
-            bad.append(f"{k} not chosen")
-        elif c.get("from") not in ("dialog", "chat", "request"):
-            bad.append(f"{k} was not chosen by the user (from must be dialog, chat or request)")
-        elif c["from"] == "request" and not str(c.get("words") or "").strip():
-            bad.append(f"{k}: from request needs the user's own words")
+    bad = [p for p in (choice_problem(d, k) for k in CHOICES) if p]
+    topic = d.get("topic")
+    if isinstance(topic, dict) and str(topic.get("value", "")).strip().lower() in ("none", "n/a", "-", "test"):
+        bad.append("topic must say what the video is about")
     out(not bad, "brief", "; ".join(bad) if bad else "every stage 0 choice came from the user")
+
+
+def choice_problem(d, k):
+    """Why entry k of choices.json does not count as the user's own choice, or None."""
+    c = d.get(k)
+    v = c.get("value") if isinstance(c, dict) else None
+    if v is None or isinstance(v, (bool, list, dict)) or not str(v).strip():
+        return f"{k} not chosen"
+    if c.get("from") not in ("dialog", "chat", "request"):
+        return f"{k} was not chosen by the user (from must be dialog, chat or request)"
+    if c["from"] == "request" and not str(c.get("words") or "").strip():
+        return f"{k}: from request needs the user's own words"
+    return None
 
 
 def script(w, fact_ids):
@@ -381,6 +394,8 @@ def voice(w, lines):
         if n not in dur:
             bad.append(f"line {n} not in durations.json")
         a = pcm(p)
+        if not a:
+            bad.append(f"line {n} has no audio")
         if len(a) > 4800:
             import math
             k = 1600  # last 100 ms at 16 kHz
@@ -394,6 +409,12 @@ def voice(w, lines):
             if tail > body - TAIL_BELOW_BODY_DB:
                 bad.append(f"line {n} ends while speech is still loud (last 100 ms is {body - tail:.0f} dB under speech, needs {TAIL_BELOW_BODY_DB:.0f}): "
                            "word cut off, keep a 150 ms natural tail")
+    if choices_of(w).get("legacy") is not True and dur:
+        joined = w / "04_voice/voice_all.wav"
+        if not joined.exists():
+            bad.append("04_voice/voice_all.wav missing (the line clips joined in order; the engine reads it)")
+        elif abs(duration(joined) - sum(dur.values())) > 0.2:
+            bad.append(f"voice_all.wav is {duration(joined):.2f}s, the clips add up to {sum(dur.values()):.2f}s: join them again")
     asr = w / "04_voice/asr.json"
     ref = read_reading(w)
     skipped, confirmed = "", set()
@@ -704,23 +725,28 @@ def _cell(v):
 
 
 def approvals(w):
-    """Approval A and B recorded when the brief names an approver; the style proof answer recorded when it is on."""
+    """When the brief names an approver: A (script) always, B once a second scene is rendered. The style proof answer when it is on.
+    Run it after approval A at stage 2 and again before rendering the other scenes."""
     m = json.loads((w / "manifest.json").read_text(encoding="utf-8-sig"))
     ap = _cell(brief_val(w, "approver")).lower()
     bad, parts = [], []
     named = bool(ap) and not re.match(r"(none|no\b|n/a|-|\u0e44\u0e21\u0e48|\u65e0|\u6ca1\u6709)", ap)
+    scenes = list((w / "06_scene").glob("scene_*.mp4")) if (w / "06_scene").exists() else []
     if named:
         rec = m.get("approvals") or {}
-        for k in ("A", "B"):
+        need = ("A", "B") if len(scenes) > 1 or (w / "08_mix/final.mp4").exists() else ("A",)
+        for k in need:
             r = rec.get(k) or rec.get(k.lower())
             if not isinstance(r, dict) or not r.get("who") or not r.get("when"):
                 bad.append(f"approval {k} not recorded in manifest.json approvals (needs who and when)")
-        parts.append("A and B recorded" if not bad else "")
+        parts.append(f"{' and '.join(need)} recorded" if not bad else "")
     else:
         parts.append("no approver named")
     proof = _cell(brief_val(w, "style proof stop")).lower()
-    scenes = list((w / "06_scene").glob("scene_*.mp4")) if (w / "06_scene").exists() else []
-    if scenes and not re.match(r"(off|no\b|\u0e1b\u0e34\u0e14|\u5173)", proof):
+    off = bool(re.match(r"(off|no\b|\u0e1b\u0e34\u0e14|\u5173)", proof))
+    if off and choices_of(w).get("legacy") is not True and choice_problem(choices_of(w), "style_proof_stop"):
+        bad.append("the brief turns the style proof stop off, but choices.json has no style_proof_stop choice from the user")
+    if scenes and not off:
         sp = m.get("style_proof") or {}
         if not (isinstance(sp, dict) and sp.get("answer") and sp.get("who") and sp.get("when")):
             bad.append("style proof answer not recorded in manifest.json style_proof (answer, who, when)")
@@ -1049,6 +1075,108 @@ def opt(args, name, default):
     return args[args.index(name) + 1] if name in args else default
 
 
+NODE_MIN = {"shorts": 20}  # Node major version an engine needs, when its docs name one
+KEYS = {"google": ("GOOGLE_TTS_API_KEY",), "gemini": ("GOOGLE_TTS_API_KEY",), "eleven": ("ELEVENLABS_API_KEY",),
+        "azure": ("AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION")}
+# A finished output older than one of these inputs was not rebuilt after a loop-back.
+STALE = {"sub": ["04_voice/durations.json"],
+         "mix": ["04_voice/durations.json", "06_scene/scene_*.mp4", "07_sub/subs.srt", "07_sound/cues.json"],
+         "qa": ["08_mix/final.mp4"], "publish": ["09_qa/qa_report.md"]}
+
+
+def has_env(name):
+    """True when the variable is set (never printed). A key saved after the app started is only in the registry on Windows."""
+    if os.environ.get(name):
+        return True
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+            return bool(winreg.QueryValueEx(k, name)[0])
+    except (ImportError, OSError):
+        return False
+
+
+def has_font(pattern):
+    home, win = Path.home(), os.environ.get("WINDIR", "")
+    roots = [Path(win) / "Fonts" if win else None, Path(os.environ.get("LOCALAPPDATA") or home) / "Microsoft/Windows/Fonts",
+             home / ".fonts", home / ".local/share/fonts", home / "Library/Fonts",
+             Path("/Library/Fonts"), Path("/usr/share/fonts"), Path("/usr/local/share/fonts")]
+    return any(re.search(pattern, f.name, re.I) for r in roots if r and r.is_dir() for f in r.rglob("*"))
+
+
+def preflight(w):
+    """Everything a run needs, checked before the long part starts, so installs are asked for once."""
+    d = choices_of(w)
+
+    def chosen(k):
+        c = d.get(k)
+        return str(c.get("value", "")).lower() if isinstance(c, dict) else ""
+
+    engine, voice_name, lang = chosen("engine"), chosen("voice"), lang_of(w)[0]
+    missing, notes = [], []
+
+    def module(*names):
+        return any(importlib.util.find_spec(n) for n in names)
+
+    for tool in ("ffmpeg", "ffprobe"):
+        if not shutil.which(tool):
+            missing.append(f"{tool} on PATH")
+    for name, pip in (("PIL", "Pillow"), ("numpy", "numpy")):
+        if not module(name):
+            missing.append(f"Python package {pip}")
+    if shutil.which("ffmpeg") and chosen("captions") != "sidecar" and not re.search(r"\sass\s", run(["ffmpeg", "-hide_banner", "-filters"])):
+        missing.append("an ffmpeg build with libass (to burn subtitles)")
+    if not engine:
+        notes.append("engine not chosen yet, engine tools not checked")
+    elif "cpp" in engine:
+        for tool in ("clang++", "bash"):
+            if not shutil.which(tool):
+                missing.append(f"{tool} on PATH (references/engine-cpp-3d.md)")
+    else:
+        if not shutil.which("node"):
+            missing.append("Node.js on PATH")
+        else:
+            major = int((re.match(r"v(\d+)", run(["node", "--version"]).strip()) or [0, 0])[1])
+            need = next((v for k, v in NODE_MIN.items() if k in engine), 0)
+            if major < need:
+                missing.append(f"Node.js {need} or newer (found {major})")
+    hf = module("transformers") and module("torch")
+    if lang == "th" and not hf:
+        missing.append("Python packages transformers and torch (Thai ASR model biodatlab/whisper-th-small-combined)")
+    elif lang != "th" and not (hf or module("faster_whisper", "whisper")):
+        missing.append("Python packages for ASR: transformers and torch (openai/whisper-small), or faster-whisper")
+    if not brief_val(w, "font"):
+        for code, pattern, font in (("th", r"sarabun", "Sarabun"), ("zh", r"noto.?sans.?(cjk|sc)", "Noto Sans SC")):
+            if lang == code and not has_font(pattern):
+                missing.append(f"font {font} (or name the brand font in a 'font:' line of brief.md)")
+    if "edge" in voice_name and not module("edge_tts"):
+        missing.append("Python package edge-tts")
+    if "voxcpm" in voice_name and not module("voxcpm"):
+        missing.append("Python package voxcpm (references/voxcpm2.md)")
+    for key, names in KEYS.items():
+        if key in voice_name and "edge" not in voice_name:
+            gone = [n for n in names if not has_env(n)]
+            if gone and not (key in ("google", "gemini") and has_env("GOOGLE_APPLICATION_CREDENTIALS")):
+                missing.append(f"environment variable {', '.join(gone)} (references/voice-choose.md)")
+            break
+    if not voice_name:
+        notes.append("voice not chosen yet, voice tools not checked")
+    note = f" ({'; '.join(notes)})" if notes else ""
+    report("preflight", [f"missing {m}" for m in missing], f"tools, packages, font and key present{note}")
+
+
+def stale_input(w, name):
+    """The newest input that is newer than this stage's output, or None."""
+    output = {"sub": "07_sub/subs.srt", "mix": "08_mix/final.mp4", "qa": "09_qa/qa_report.md", "publish": "10_publish/publish.md"}.get(name)
+    if not output or not (w / output).exists():
+        return None
+    inputs = [p for pattern in STALE[name] for p in w.glob(pattern)]
+    newest = max(inputs, key=lambda p: p.stat().st_mtime, default=None)
+    if newest and newest.stat().st_mtime > (w / output).stat().st_mtime + 1:
+        return newest.relative_to(w).as_posix()
+    return None
+
+
 def status(w):
     """List which stage outputs exist. Files are the truth, not manifest.json. Run the gates for pass/fail."""
     w = Path(w)
@@ -1088,7 +1216,9 @@ def status(w):
             ok = all((w / f).exists() for f in need)
             if ok and name == "qa":
                 ok = not re.search(r"\bFAIL\b", (w / need[0]).read_text(encoding="utf-8-sig"))
-            print(f"{no:>3} {name:<10} {'done' if ok else 'todo'}")
+            newer = stale_input(w, name) if name in STALE else None
+            ok = ok and not newer
+            print(f"{no:>3} {name:<10} {'done' if ok else 'todo'}" + (f" (stale: {newer} is newer, do this stage again)" if newer else ""))
         if not ok and nxt is None:
             nxt = f"{no} {name}"
     print(f"NEXT: {nxt or 'none, all outputs exist (run the gates, then stage 9 and 10 checks)'}")
@@ -1111,12 +1241,15 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
-    if argv[1] == "status":
+    if argv[1] in ("status", "preflight"):
         if len(argv) < 3 or not Path(argv[2]).is_dir():
-            print("usage: gate.py status <work folder that exists>")
+            print(f"usage: gate.py {argv[1]} <work folder that exists>")
             return 2
-        status(argv[2])
-        return 0
+        if argv[1] == "status":
+            status(argv[2])
+            return 0
+        preflight(Path(argv[2]))
+        return 0 if all(results) else 1
     elif argv[1] == "flat":
         flat(argv[2], opt(argv, "--grid", "16x9"), float(opt(argv, "--std", 6)))
     elif argv[1] == "palette":

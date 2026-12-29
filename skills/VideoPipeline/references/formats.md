@@ -1,19 +1,19 @@
 # File formats read by `scripts/gate.py`
 
-Keep to these forms so the scripted gates can read the files. Run from the skill folder: `python scripts/gate.py work/<slug>`.
+Keep to these forms so the scripted gates can read the files. Run with both paths in full: `python "<skill folder>/scripts/gate.py" "<project>/work/<slug>"`.
 
 | File | Form |
 |------|------|
-| `00_brief/brief.md` | Free text, plus lines `language: th` (or `en`, `zh`; default th), `runtime: 60` (seconds) and `format: 1920x1080@30`. `gate.py voice` checks `runtime` (total voice length within 15%), `gate.py scene` checks `format`. Brief lines no dialog asks come from the user's request, else `none`: `Approver: none` and `Style proof stop: on` unless the request says otherwise (`gate.py approvals` reads both). |
-| `00_brief/choices.json` | One entry per stage 0 choice: `{"voice": {"value": "Google TTS", "from": "dialog"}}`. Keys: language, engine, format, runtime, style, voice, sound, asset_source, run_mode, captions. `from` is `dialog`, `chat`, or `request` (then `words` quotes the user). `"legacy": true` marks an older folder being rechecked. Every gate run checks it. |
-| `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Optional fifth column: owner sign-off. A second source for a key fact is a repeated row with the same id. |
+| `00_brief/brief.md` | Free text, plus lines `language: th` (or `en`, `zh`; default th), `runtime: 60` (seconds) and `format: 1920x1080@30`. `gate.py voice` checks `runtime` (total voice length within 15%), `gate.py scene` checks `format`. Brief lines no dialog asks come from the user's request, else `none`: `Approver: none` unless the request says otherwise; `Style proof stop: on` unless the user answered otherwise (`gate.py approvals` reads both). An optional `font:` line names a brand font (`gate.py preflight` then skips the default font). |
+| `00_brief/choices.json` | One entry per stage 0 choice: `{"voice": {"value": "Google TTS", "from": "dialog"}}`. Keys: topic, audience, kpi, cta, language, engine, format, runtime, style, voice, sound, asset_source, run_mode, captions; also `style_proof_stop` when the user turns the stop off. `from` is `dialog`, `chat`, or `request` (then `words` quotes the user). `"legacy": true` marks an older folder being rechecked. Every gate run checks it. |
+| `01_news/facts.md` | One row per fact: `F1 \| fact text \| https://source \| 2026-12-01`. Fifth column: owner sign-off, required when the source is `internal:<document>` (a company claim with no public page). A second source for a key fact is a repeated row with the same id. |
 | `02_script/script.md` | One numbered line each: text, fact ids, then the emotion: `1. script text [F1,F2] {tense, slow}`. Lines run 1..N; 6 or more lines need at least 3 different emotions (first word). |
 | `02_script/storyboard.json` | See below. |
 | `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. `characters.json` is needed only when a hero appears in two or more scenes. |
 | `handoff.md` | Free text, only in split-session mode: user decisions given in chat that no file holds, open spot-checks, next stage. |
 | `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. Previews, scenes, `final.mp4` and the thumbnail are 1080p or more (short side 1080). |
 | `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. The pause is seconds of silence after it (like `0.6`). `#` lines and blank lines are ignored. Only the text before ` \| ` is checked, by the language rule in `references/language.md`. |
-| `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`. |
+| `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`; `voice_all.wav` is all of them joined in order. |
 | `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no` (whole numbers, each used once). The picture must keep moving: a still of 2 s or more fails. |
 | `07_sound/cues.json` | See below. Audio files live beside it in `07_sound/`. |
 | `licence.md` | Free text, but every sound file name must appear in it. |
@@ -56,7 +56,7 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 
 ## manifest.json (approvals and style proof)
 
-`{"approvals": {"A": {"who": "name", "when": "2026-12-20"}, "B": {"who": "name", "when": "2026-12-21"}}, "style_proof": {"answer": "go on", "who": "user", "when": "2026-12-21"}}`. `gate.py approvals` needs A and B only when `brief.md` names an approver (an `Approver` line that is not none), and the style proof entry when scenes exist and the brief's `Style proof stop` is not off.
+`{"approvals": {"A": {"who": "name", "when": "2026-12-20"}, "B": {"who": "name", "when": "2026-12-21"}}, "style_proof": {"answer": "go on", "who": "user", "when": "2026-12-21"}}`. `gate.py approvals` needs approvals only when `brief.md` names an approver (an `Approver` line that is not none): A from stage 2, B once a second scene is rendered. It needs the style proof entry when scenes exist and the brief's `Style proof stop` is not off.
 
 ## 10_publish/
 

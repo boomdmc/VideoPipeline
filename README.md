@@ -8,7 +8,7 @@ A Claude plugin that makes a news or marketing video the same way every time, in
 
 1. Install it (see [Install](#install)).
 2. Ask Claude, for example: `Run the VideoPipeline skill. Topic: our Q3 product launch. 60 seconds, 16:9, English, for B2B buyers.`
-3. Answer the choices at the start, in this order: script language, build engine, video format (aspect ratio, size, fps) and runtime first, skipping any your request already states; then the art family of the engine you picked; then the style inside that family, the voice, the sound source and where the pictures come from (these depend on the style); last, the run mode and whether captions are burned into the picture or shipped as an SRT file.
+3. Answer the choices at the start, skipping any your request already states, in this order: what the video is about, who it is for, its one goal and call to action; then script language, build engine and runtime; then the video format (only what that engine can make) and the art family of the engine you picked; then the style inside that family, the voice, the sound source and where the pictures come from (these depend on the style); last, the run mode and whether captions are burned into the picture or shipped as an SRT file.
 4. Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
 5. To audit an existing video folder, ask Claude to recheck it. It reruns every gate and names the earliest failing stage.
 
@@ -70,7 +70,7 @@ A usage limit stops Claude until it resets, and a skill cannot wake itself. If y
 
 ## Running without constant approvals
 
-Claude never picks a choice for you. Language, engine, format, length, style, voice, sound, artwork, run mode and captions are asked first (or taken from your own words in the request), recorded in `00_brief/choices.json`, and checked by `gate.py` before any stage runs.
+Claude never picks a choice for you. Topic, audience, goal, call to action, language, engine, format, length, style, voice, sound, artwork, run mode and captions are asked first (or taken from your own words in the request), recorded in `00_brief/choices.json`, and checked by `gate.py` before any stage runs.
 
 The pipeline asks all its questions at the start: voice and its details, sound source, build method and run mode. For VoxCPM2 it also renders three candidate voices (1, 2, 3) for you to pick. After that it runs to the end. It stops only for a gate that keeps failing, a licence or commercial-use block, a missing key or tool, and approvals A and B when the brief names an approver. Doubtful calls it would otherwise ask about (a VoxCPM2 line, a name's pronunciation, music mood) are listed under "Please spot-check" in the final report. If you prefer to hear or see certain steps, choose "pause at checkpoints" and name them.
 
@@ -90,6 +90,7 @@ The permission prompts you still see come from your own Claude Code setup and ho
 ```powershell
 python skills/VideoPipeline/scripts/gate.py work/my-video              # all stages with files
 python skills/VideoPipeline/scripts/gate.py work/my-video voice sub     # chosen stages (names or numbers; a named stage fails if its output is missing)
+python skills/VideoPipeline/scripts/gate.py preflight work/my-video     # tools, packages, font and key the chosen engine and voice need
 python skills/VideoPipeline/scripts/gate.py flat scene_03.png           # empty area of 1/8 frame or more
 python skills/VideoPipeline/scripts/gate.py sheet final.mp4 sheets      # contact sheets, 9 frames each
 python skills/VideoPipeline/scripts/gate.py palette scene_03.png style.json   # share of pixels near the style palette

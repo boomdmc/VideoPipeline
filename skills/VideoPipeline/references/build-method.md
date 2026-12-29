@@ -22,6 +22,18 @@ Read once at stage 0. The user **picks the engine first**; only then open that e
 6. Record in `brief.md`: engine, family, style, repo commit hash, extra installs. Write the style card `00_brief/style.json` (`references/look.md`).
 7. The style proof at the start of stage 6 (`references/look.md`) is the trial scene. If it fails the checks below or the user rejects it, go back to step 5.
 
+## Sizes each engine can make
+
+Offer only these at Dialog 2 (from each repo's docs, not run). `gate.py scene` fails any other size or fps than the brief's.
+
+| Engine | Size | fps | Runtime |
+|---|---|---|---|
+| Weilanx | 1920x1080 | 30 | any |
+| explainer-video | 1920x1080 or 1080x1920, one per run | 30 | any |
+| bang-motion | 1920x1080 (9:16 needs an edit of its export script) | not stated: set it at export | any |
+| claude-shorts-skills | 1080x1920 | not stated | 55-70 s |
+| cpp-3d-styles | 1920x1080, no 9:16 | 24 | any |
+
 ## Links for each option
 
 Each option carries a **preview link**, the **style or skill file link** and one line on why it fits. Write full URLs inside the option text (the dialog may not render links) and list the options with clickable links in a message just before it. Check every link with a status request (`curl -s -o /dev/null -I -w "%{http_code}" <url>`, status code only; in PowerShell `curl.exe` and `-o NUL`); do not load the pages into context. Example: `Storybook Paper-Cut Animation. Preview: https://doorlessai.github.io/explainer-video/cards/teded-editorial-cutout.webp  File: https://github.com/doorlessai/explainer-video/blob/main/styles/teded-editorial-cutout/STYLE.md  Fits: warm, editorial, calm explainer.`
