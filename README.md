@@ -155,7 +155,7 @@ In the Claude desktop app, style galleries, previews and source articles open in
 
 ## House standard
 
-`skills/VideoPipeline/references/house-standard.md` holds the quality rules for every video: highest picture and sound quality, a main character that stands out with well-drawn supporting characters, 3D backgrounds with 2D characters on claude-shorts-skills, clear speech at -14 LUFS with on-time effects, and commercial-use music and effects. It answers no question for you. Stage 9 reports each rule, and publishing is blocked until every one passes. Edit the file to set your own standard.
+`skills/VideoPipeline/references/house-standard.md` holds the quality rules for every video: highest picture and sound quality, a main character that stands out with well-drawn supporting characters, 3D backgrounds with 2D characters on claude-shorts-skills, clear speech at -14 LUFS with on-time effects, commercial-use music and effects, 1080p for everything shown to you (drafts included), phone-readable on-screen text, 3D objects that interact with the 2D hero on claude-shorts-skills, and fully detailed characters drawn for the video. It answers no question for you. Stage 9 reports each rule, and publishing is blocked until every one passes. Edit the file to set your own standard.
 
 ## Script language
 

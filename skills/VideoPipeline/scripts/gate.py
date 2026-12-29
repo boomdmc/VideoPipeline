@@ -392,6 +392,10 @@ def scene(w, scenes, dur):
             bad.append(f"scene {no} {d:.2f}s over voice {voice_len:.2f}s by more than 0.3")
     if len(set(fmt.values())) > 1:
         bad.append("scenes differ in codec/size/fps: " + str(sorted(set(fmt.values()))[:2]))
+    if choices_of(w).get("legacy") is not True:
+        low = [f"{no} ({fw}x{fh})" for no, (_, fw, fh, _) in fmt.items() if min(fw, fh) < 1080]
+        if low:
+            bad.append(f"scenes below 1080p (H6): {', '.join(low[:3])}")
     want = brief_val(w, "format")
     if want:
         m = re.match(r"(\d+)\s*x\s*(\d+)\s*@\s*(\d+(?:\.\d+)?)", want)
