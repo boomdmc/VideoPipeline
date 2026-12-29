@@ -41,6 +41,8 @@ STEM_MIN_VOICE_DB = -50.0  # a 0.4 s window counts as speech above this RMS (dBF
 SPEECH_WINDOW_DB = 10.0   # only windows within this many dB of the median speech level are compared
 TAIL_BELOW_BODY_DB = 18.0  # last 100 ms of a voice clip must be this far under its speech level
 ASR_EXTRA_TAIL_CHARS = 3   # letters allowed after the reading text's last words in the ASR transcript
+MIN_SIDE = 1080            # H6: shortest side of anything shown to the user
+FREEZE_NOISE_DB = -70      # freezedetect noise floor: a picture that changes less than this is a still
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
 results = []
 
@@ -70,6 +72,24 @@ def probe(path):
 
 def duration(path):
     return float(probe(path)["format"]["duration"])
+
+
+def video_size(path):
+    """(width, height) of the first video or image stream, or None."""
+    v = next((x for x in probe(path).get("streams", []) if x.get("codec_type") == "video"), None)
+    return (v["width"], v["height"]) if v else None
+
+
+def frozen_seconds(path, length):
+    """Longest stretch with no visible change (ffmpeg freezedetect)."""
+    d = min(2.0, max(0.5, length * 0.8))
+    txt = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:v:0", "-vf",
+               f"freezedetect=n={FREEZE_NOISE_DB}dB:d={d:.2f}", "-f", "null", "-"])
+    starts = [float(x) for x in re.findall(r"freeze_start:\s*(-?[\d.]+)", txt)]
+    spans = [float(x) for x in re.findall(r"freeze_duration:\s*([\d.]+)", txt)]
+    if len(starts) > len(spans):  # still frozen at the end of the file: no duration is printed
+        spans.append(length - starts[-1])
+    return max(spans, default=0.0)
 
 
 def read_lines(path):
@@ -179,6 +199,10 @@ def script(w, fact_ids):
         for fid in re.split(r"\s*,\s*", m.group(2)):
             if fact_ids and fid not in fact_ids:
                 bad.append(f"line {m.group(1)} cites unknown {fid}")
+    if not nums:
+        bad.append("no numbered script lines")
+    if not fact_ids:
+        bad.append("01_news/facts.md missing or has no fact rows: citations cannot be checked")
     if nums != list(range(1, len(nums) + 1)):
         bad.append("line numbers not 1..N in order")
     if len(moods) >= 6 and len({re.split(r"[\s,;/.|\uff0c\u3001\uff1b]+", x.strip())[0] for x in moods}) < 3:
@@ -202,16 +226,31 @@ def board(w, lines):
     f = w / "02_script/storyboard.json"
     data = json.loads(f.read_text(encoding="utf-8-sig"))
     scenes = data["scenes"] if isinstance(data, dict) else data
-    bad, seen = [], {}
+    bad, seen, used = [], {}, set()
+    if not scenes:
+        bad.append("storyboard has no scenes")
+    if not lines:
+        bad.append("no script lines (02_script/script.md missing or empty): line coverage cannot be checked")
     for s in scenes:
         no, kind = s.get("no"), s.get("type", "normal")
+        if type(no) is not int or no in used:
+            bad.append(f"scene number {no!r} must be a whole number used once")
+        else:
+            used.add(no)
         if kind not in MIN:
             bad.append(f"scene {no} type '{kind}' not normal/wide/closeup")
             continue
         if not str(s.get("hero", "")).strip():
             bad.append(f"scene {no} has no hero")
         L = s.get("layers", {})
-        counts = {k: len(L.get(k, [])) for k in ("far", "mid", "near", "fx")}
+        L = L if isinstance(L, dict) else {}
+        counts = {}
+        for k in ("far", "mid", "near", "fx"):
+            items = L.get(k, [])
+            named = [x for x in items if isinstance(x, str) and x.strip()] if isinstance(items, list) else []
+            if not isinstance(items, list) or len(named) != len(items):
+                bad.append(f"scene {no} layer {k} must be a list of named items (no empty text)")
+            counts[k] = len(named)
         total = sum(counts.values())
         low = [f"{k} {counts[k]}<{MIN[kind][k]}" for k in counts if counts[k] < MIN[kind][k]]
         if total < MIN[kind]["total"]:
@@ -247,6 +286,8 @@ def reading(w, lines):
         have.add(int(m.group(1)))
         text = m.group(3).rsplit(" | ", 1)[0]
         tag = m.group(1) + ("." + m.group(2) if m.group(2) else "")
+        if not text.strip() or text.lstrip().startswith("|"):
+            bad.append(f"{tag} has no text")
         if re.search(r"[{}]|\[F\d", text):
             bad.append(f"{tag} has an emotion tag or fact id")
         if lang == "th":
@@ -266,6 +307,10 @@ def reading(w, lines):
                 bad.append(f"{tag} has Latin letters (write names and acronyms in Chinese characters)")
             if re.search(r"[\u0e00-\u0e7f]", text):
                 bad.append(f"{tag} has Thai letters")
+    if not have:
+        bad.append("no reading rows")
+    if not lines:
+        bad.append("no script lines (02_script/script.md missing or empty): coverage cannot be checked")
     for n in lines:
         if n not in have:
             bad.append(f"line {n} missing")
@@ -289,10 +334,12 @@ def letters(s):
     return re.sub(r"[^\w]|[\d_]", "", s)
 
 
-def asr_tail(ref, asr):
+def asr_tail(ref, asr, lang="th"):
     """Extra or missing words at the end of a clip. ASR often writes numbers as digits, so only the last letters are compared."""
-    r, a = letters(ref), letters(asr)
-    for k in (6, 4, 3):
+    r, a = letters(ref).lower(), letters(asr).lower()
+    if not r:
+        return "has no reading text to compare with"
+    for k in ((6, 4, 3) if len(r) >= 3 else (len(r),)):
         suf = r[-k:]
         if len(suf) < k:
             continue
@@ -300,8 +347,12 @@ def asr_tail(ref, asr):
         if i >= 0:
             extra = len(a) - (i + k)
             return f"has {extra} extra letters after the last words (stray sound or hallucinated words): regenerate or trim" if extra > ASR_EXTRA_TAIL_CHARS else None
-    if re.search(r"[0-9A-Za-z%]\s*$", asr.strip()):
-        return None  # ASR wrote the last number or name in digits or Latin letters: cannot compare with the spoken text
+    end = re.sub(r"[^\w%]+$", "", asr.strip())
+    if lang == "en":
+        if re.search(r"[0-9%]$", end):
+            return None  # ASR wrote the last number in digits: cannot compare with the spoken words
+    elif re.search(r"[0-9A-Za-z%]$", end) and (re.search(SCRIPT_CLASS[lang], asr) or not re.search(r"[A-Za-z]", asr)):
+        return None  # th/zh: a final number or name written in digits or Latin letters
     return "ending not found in the ASR transcript (last words cut off or misread): listen and regenerate"
 
 
@@ -309,6 +360,10 @@ def voice(w, lines):
     d = json.loads((w / "04_voice/durations.json").read_text(encoding="utf-8-sig"))
     dur = {int(k): float(v) for k, v in d.items()}
     bad = []
+    if not dur:
+        bad.append("durations.json has no clips")
+    if not lines:
+        bad.append("no script lines (02_script/script.md missing or empty): cannot check that every line has a clip")
     for n in sorted(set(lines) | set(dur)):
         p = w / f"04_voice/line_{n:02d}.wav"
         if not p.exists():
@@ -341,19 +396,24 @@ def voice(w, lines):
                            "word cut off, keep a 150 ms natural tail")
     asr = w / "04_voice/asr.json"
     ref = read_reading(w)
-    skipped = ""
+    skipped, confirmed = "", set()
     if asr.exists():
         tr = json.loads(asr.read_text(encoding="utf-8-sig"))
         skipped = str(tr.get("_skipped") or "").strip()
+        confirmed = {int(x) for x in tr.get("_confirmed", [])}  # line ends the user listened to and accepted
     if skipped:
         pass  # the user could not run an ASR model; the final report must say line ends were not machine-checked
     elif asr.exists():
-        for n in sorted(ref):
+        if not ref:
+            bad.append("03_reading/reading.md missing or empty: ASR tails cannot be checked")
+        for n in sorted(set(lines) | set(ref)) if ref else []:
+            if n in confirmed:
+                continue
             key = f"{n:02d}"
             if key not in tr and str(n) not in tr:
                 bad.append(f"line {n} has no ASR transcript")
                 continue
-            msg = asr_tail(ref[n], tr.get(key, tr.get(str(n))))
+            msg = asr_tail(ref.get(n, ""), str(tr.get(key, tr.get(str(n)))), lang_of(w)[0])
             if msg:
                 bad.append(f"line {n} {msg}")
     else:
@@ -368,13 +428,18 @@ def voice(w, lines):
             if abs(total - goal) > 0.15 * goal:
                 bad.append(f"total voice length {total:.0f}s is not within 15% of runtime {goal:g}s: fix the script length now, before drawing scenes")
     report("voice", bad, f"{len(dur)} clips ok, ends checked, ASR skipped ({skipped}): listen to every line end" if skipped
-           else f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)")
+           else f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)"
+           + (f"; accepted by ear, not by ASR: lines {sorted(confirmed)}" if confirmed else ""))
     return dur
 
 
 # ---------- stage 6: scene ----------
 def scene(w, scenes, dur):
     bad, fmt = [], {}
+    if not scenes:
+        bad.append("storyboard has no scenes")
+    if not dur:
+        bad.append("04_voice/durations.json missing or empty: scene length cannot be checked")
     for s in scenes:
         no = s["no"]
         p = w / f"06_scene/scene_{no:02d}.mp4"
@@ -390,10 +455,13 @@ def scene(w, scenes, dur):
             bad.append(f"scene {no} {d:.2f}s shorter than voice {voice_len:.2f}s")
         elif d > voice_len + 0.3:
             bad.append(f"scene {no} {d:.2f}s over voice {voice_len:.2f}s by more than 0.3")
+        still = frozen_seconds(p, d)
+        if still:
+            bad.append(f"scene {no} picture does not move for {still:.1f}s (at least 3 things must move in every scene)")
     if len(set(fmt.values())) > 1:
         bad.append("scenes differ in codec/size/fps: " + str(sorted(set(fmt.values()))[:2]))
     if choices_of(w).get("legacy") is not True:
-        low = [f"{no} ({fw}x{fh})" for no, (_, fw, fh, _) in fmt.items() if min(fw, fh) < 1080]
+        low = [f"{no} ({fw}x{fh})" for no, (_, fw, fh, _) in fmt.items() if min(fw, fh) < MIN_SIDE]
         if low:
             bad.append(f"scenes below 1080p (H6): {', '.join(low[:3])}")
     want = brief_val(w, "format")
@@ -421,11 +489,11 @@ def ts(t):
     return int(h) * 3600 + int(m) * 60 + int(s) + int(ms.ljust(3, "0")[:3]) / 1000
 
 
-def sub(w, maxchars=None):
+def sub(w, scenes=(), dur=None, maxchars=None):
     lang = lang_of(w)[0]
     maxchars = maxchars or SUB_MAX[lang]
     txt = (w / "07_sub/subs.srt").read_text(encoding="utf-8-sig")
-    bad, prev_end, n = [], 0.0, 0
+    bad, prev_end, n, spans = [], 0.0, 0, []
     for blk in re.split(r"\n\s*\n", txt.strip()):
         rows = blk.strip().splitlines()
         if len(rows) < 3:
@@ -439,6 +507,7 @@ def sub(w, maxchars=None):
         if s < prev_end - 0.001:
             bad.append(f"cue {rows[0]} overlaps previous")
         prev_end = e
+        spans.append((s, e))
         body = rows[2:]
         if any(re.search(r"\[F\d+|\{[^{}]*\}", r) for r in body):
             bad.append(f"cue {rows[0]} shows a fact id or emotion tag")
@@ -447,6 +516,21 @@ def sub(w, maxchars=None):
         for r in body:
             if disp_len(r) > maxchars:
                 bad.append(f"cue {rows[0]} line {disp_len(r)} chars > {maxchars}")
+    if not spans:
+        bad.append("no cues")
+    elif not dur:
+        bad.append("04_voice/durations.json missing or empty: cue timing cannot be checked")
+    else:
+        # A line starts after the voice before it, plus up to 0.3 s of padding for each earlier scene.
+        order = {line: i for i, s in enumerate(scenes) for line in s.get("lines", [])}
+        total, t = sum(dur.values()), 0.0
+        if prev_end > total + 0.3 * max(len(scenes), 1) + 0.5:
+            bad.append(f"last cue ends at {prev_end:.1f}s but the voice is {total:.1f}s: timing does not match the voice")
+        for k in sorted(dur):
+            hi = t + dur[k] + 0.3 * order.get(k, 0) + 0.1
+            if not any(min(b, hi) - max(a, t - 0.1) >= 0.2 for a, b in spans):
+                bad.append(f"line {k} has no cue while it is spoken (about {t:.1f}s)")
+            t += dur[k]
     report("sub", bad, f"{n} cues (max {maxchars} display chars for {lang}; word breaks: check by hand)")
 
 
@@ -462,6 +546,8 @@ def sound(w, scenes):
     bad, covered = [], set()
     if lic is None:
         bad.append("licence.md missing")
+    if not scenes:
+        bad.append("storyboard has no scenes: cue coverage cannot be checked")
 
     def check_file(item, label):
         f = item.get("file")
@@ -513,6 +599,8 @@ def pcm(path, sr=16000):
     from array import array
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", str(sr), "-f", "s16le", "-"],
                        capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"ffmpeg could not read {Path(path).name}")
     a = array("h")
     a.frombytes(r.stdout[: len(r.stdout) // 2 * 2])
     return a
@@ -537,13 +625,23 @@ def cue_used(w, kind):
         return False
 
 
-def stem_levels(st):
-    """Compare each non-voice stem to the voice, in windows where speech plays. Returns (problems, summary)."""
-    v = win_db(pcm(st / "voice.wav"))
-    spoken = sorted(x for x in v if x > STEM_MIN_VOICE_DB)
-    ref = spoken[len(spoken) // 2] if spoken else 0.0  # median speech level; word tails and pauses far below it are skipped
-    gate_v = ref - SPEECH_WINDOW_DB
+def stem_levels(st, total):
+    """Compare each non-voice stem to the voice, in windows where speech plays. Returns (problems, summary).
+    total is the length of final.mp4: a stem much shorter than it would leave part of the mix unchecked."""
     bad, parts = [], []
+
+    def samples(name):
+        a = pcm(st / f"{name}.wav")
+        if len(a) / 16000 < total - 2.0:
+            bad.append(f"{name}.wav is {len(a) / 16000:.1f}s but final.mp4 is {total:.1f}s: write every stem at full length")
+        return a
+
+    v = win_db(samples("voice"))
+    spoken = sorted(x for x in v if x > STEM_MIN_VOICE_DB)
+    if not spoken:
+        return bad + ["voice.wav has no speech (silent or too quiet): stem levels cannot be checked"], ""
+    ref = spoken[len(spoken) // 2]  # median speech level; word tails and pauses far below it are skipped
+    gate_v = ref - SPEECH_WINDOW_DB
     for name, limit in (("sfx", SFX_BELOW_VOICE_DB), ("music", BED_BELOW_VOICE_DB), ("ambience", BED_BELOW_VOICE_DB)):
         f = st / f"{name}.wav"
         if not f.exists():
@@ -552,7 +650,7 @@ def stem_levels(st):
             elif cue_used(st.parent.parent, name):
                 bad.append(f"08_mix/stems/{name}.wav missing: cues.json uses {name}, so its level against the voice cannot be checked")
             continue
-        s = win_db(pcm(f))
+        s = win_db(samples(name))
         n = min(len(v), len(s))
         over = [(i, s[i] - v[i]) for i in range(n) if v[i] > gate_v and s[i] > -60 and s[i] - v[i] > -limit]
         worst = max((d for _, d in over), default=-99.0)
@@ -584,9 +682,15 @@ def mix(w):
     if tp > -1.0:
         bad.append(f"true peak {tp:.1f} dB, must be under -1")
     msg = f"{i:.1f} LUFS, peak {tp:.1f} dB"
+    if choices_of(w).get("legacy") is not True:
+        size = video_size(p)
+        if not size:
+            bad.append("final.mp4 has no video stream")
+        elif min(size) < MIN_SIDE:
+            bad.append(f"final.mp4 is {size[0]}x{size[1]}, below 1080p (H6)")
     st = w / "08_mix/stems"
     if (st / "voice.wav").exists():
-        b2, parts = stem_levels(st)
+        b2, parts = stem_levels(st, duration(p))
         bad += b2
         msg += f"; under speech: {parts}" if parts else ""
     else:
@@ -635,22 +739,34 @@ def publish(w):
     for h in ("title", "description", "disclosure"):
         if not (heads.get(h) or "").strip():
             bad.append(f"publish.md has no '## {h.capitalize()}' section with text")
-    dis = heads.get("disclosure", "") + heads.get("description", "")
-    if not re.search(r"(?i)\bai\b|synthetic|generated|\u0e40\u0e2d\u0e44\u0e2d|\u0e2a\u0e31\u0e07\u0e40\u0e04\u0e23\u0e32\u0e30\u0e2b\u0e4c|\u0e1b\u0e31\u0e0d\u0e0d\u0e32\u0e1b\u0e23\u0e30\u0e14\u0e34\u0e29\u0e10\u0e4c|\u4eba\u5de5\u667a\u80fd|\u5408\u6210", dis):
-        bad.append("no AI-voice disclosure in Disclosure or Description")
-    if not any(pd.glob("thumbnail.*")):
-        bad.append("10_publish/thumbnail.* missing")
+    dis = heads.get("disclosure", "") + "\n" + heads.get("description", "")
+    ai = r"(?<![a-z])a\.?i\.?(?![a-z])|synthetic|synthesi[sz]ed|generated|computer|\u0e40\u0e2d\u0e44\u0e2d|\u0e2a\u0e31\u0e07\u0e40\u0e04\u0e23\u0e32\u0e30\u0e2b\u0e4c|\u0e1b\u0e31\u0e0d\u0e0d\u0e32\u0e1b\u0e23\u0e30\u0e14\u0e34\u0e29\u0e10\u0e4c|\u4eba\u5de5\u667a\u80fd|\u5408\u6210"
+    spoke = r"voice|narrat|speech|\u0e40\u0e2a\u0e35\u0e22\u0e07|\u0e1e\u0e32\u0e01\u0e22\u0e4c|\u58f0|\u97f3"
+    tts = r"text.to.speech|(?<![a-z])tts(?![a-z])"
+    if not any((re.search(ai, l, re.I) and re.search(spoke, l, re.I)) or re.search(tts, l, re.I) for l in dis.splitlines()):
+        bad.append("no AI-voice disclosure: one line in Disclosure or Description must say the voice is AI-generated")
+    thumbs = [t for t in pd.glob("thumbnail.*") if t.stat().st_size > 0]
+    if not thumbs:
+        bad.append("10_publish/thumbnail.* missing or empty")
+    elif choices_of(w).get("legacy") is not True:
+        size = video_size(thumbs[0])
+        if not size or min(size) < MIN_SIDE:
+            bad.append(f"{thumbs[0].name} is below 1080p (H6) or not an image")
     if not (pd / "subs.srt").exists():
         bad.append("10_publish/subs.srt missing")
     urls = re.findall(r"https?://\S+", heads.get("description", ""))
-    if urls and not any("utm_" in u for u in urls):
-        bad.append("Description has links but none carries utm_ parameters")
+    plain = [u for u in urls if "utm_" not in u]
+    if plain:
+        bad.append(f"{len(plain)} Description link(s) without utm_ parameters")
+    qa_file = w / "09_qa/qa_report.md"
+    if qa_file.exists() and re.search(r"\bFAIL\b", qa_file.read_text(encoding="utf-8-sig")):
+        bad.append("09_qa/qa_report.md still has a FAIL line")
     lic = w / "licence.md"
     if not lic.exists() or not lic.read_text(encoding="utf-8-sig").strip():
         bad.append("licence.md missing or empty")
     else:
         lt = lic.read_text(encoding="utf-8-sig")
-        if not re.search(r"(?i)voice|\u0e40\u0e2a\u0e35\u0e22\u0e07|\u914d\u97f3|vox|niwat|premwadee|google|eleven|azure", lt):
+        if not re.search(r"(?i)voice|\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e1e\u0e39\u0e14|\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e1e\u0e32\u0e01\u0e22\u0e4c|\u914d\u97f3|voxcpm|niwat|premwadee|eleven ?labs|edge-tts|google (cloud )?tts|azure (tts|speech)|text.to.speech|(?<![a-z])tts(?![a-z])", lt):
             bad.append("licence.md has no voice entry")
         cues = w / "07_sound/cues.json"
         if cues.exists():
@@ -894,6 +1010,10 @@ def look(w, scenes):
         no, img = s.get("no"), prev.get(s.get("no"))
         if not img:
             continue
+        if choices_of(w).get("legacy") is not True:
+            size = video_size(img)
+            if not size or min(size) < MIN_SIDE:
+                bad.append(f"scene {no} preview is below 1080p (H6)")
         if pal_ok:
             f = palette_frac(img, style["palette"])
             if f < PALETTE_MIN:
@@ -1070,7 +1190,7 @@ def main(argv):
                 elif st == "reading": reading(w, get("nums"))
                 elif st == "voice": cache["dur"] = voice(w, get("nums"))
                 elif st == "scene": scene(w, get("scenes"), get("dur"))
-                elif st == "sub": sub(w)
+                elif st == "sub": sub(w, get("scenes"), get("dur"))
                 elif st == "sound": sound(w, get("scenes"))
                 elif st == "mix": mix(w)
                 elif st == "approvals": approvals(w)

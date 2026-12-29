@@ -7,12 +7,14 @@ Checked on 2026-12-21 by reading the repo's own docs, not by running it. Re-chec
 
 ## Flat illustration recipe ("modern flat 2026", drawn in code)
 
+House rules and `scene-rules.md` override this recipe: characters need 3+ light levels, hands with fingers and clothes with folds (H9), and every scene its full item minimums. "One hero plus one helper" above is the engine's habit, not the limit.
+
 From the Nanotyrannus run (React + SVG in Remotion). The user rated its drafts "detailed and cute". Read from the code and two stills, not rendered by this skill. Use it when the style card says flat, or the user wants a light, friendly look.
 
 - **One palette object** (`F`) for the whole film: warm cream wall and floor, navy, coral, lavender, mustard, greens. No colour outside it (the `palette` gate checks the previews).
-- **Solid colour blocks, no outlines.** Depth comes from a darker or lighter second tone, not a stroke. Faces and small marks may use navy.
+- **Solid colour blocks, no outlines.** Depth comes from darker and lighter tones (3 or more levels), not a stroke. Faces and small marks may use navy.
 - **Grain by seeded stipple:** 2 px square dots, density a gradient of position (`dens(x, y)`), positions from Remotion `random(seed + i)` so every frame is identical (no flicker). Plus one faint full-frame noise layer set to multiply.
-- **Large soft blobs** (pink, lavender circles with stipple) behind the hero for depth with few details.
+- **Large soft blobs** (pink, lavender circles with stipple) behind the hero for depth; a blob is background, not one of the scene's counted items.
 - **Few heroes, drawn well:** a face with an expression, a pose that tells the beat, a contact shadow. Frame the shot with a plant on each side; plants and hair sway a little (a sine of the frame number).
 - **One shared kit file** (`flatkit`): the colour object, `Stipple`, `Grain`, and reusable parts (plant, cat, woman, skeleton, window, lamp). Scenes only compose them. Scene data comes from `storyboard.json` (on-screen text as a box in frame fractions).
 - **Text:** a navy sticker label turned about -1.5 degrees with a soft shadow, white Sarabun 800; the caption in a cream rounded pill at the bottom.

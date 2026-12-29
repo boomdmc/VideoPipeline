@@ -12,13 +12,13 @@ After the user picks engine and style, a subagent reads the style file and sampl
  "palette": ["#A5AF9D", "#5C6D45", "#86AEA2", "#5FB7A5", "#F4AC9C", "#D76343", "#B5DAE3", "#272849", "#DACD7E", "#F3AF45"],
  "line": "fine irregular contours; darkest line only on eyes, hands, joints",
  "texture": "paper noise at 3 scales plus fibers, fixed while the camera moves",
- "forbid": ["gradients", "glossy 3D", "words on screens or signs"],
- "text_on_screen": "none", "captions": "sidecar", "sample_assets": "code", "asset_source": "code", "flat_std": 6}
+ "forbid": ["gradients", "glossy 3D"],
+ "text_on_screen": "free", "captions": "burn", "sample_assets": "code", "asset_source": "code", "flat_std": 6}
 ```
 
 - `palette`: 8-12 hex colours from the style file or sample, with shade and highlight tones. The preview check counts pixels near them.
-- `text_on_screen`: `none` (no readable word anywhere, signs and screens too: draw pictograms), `short` (one phrase, 40 chars) or `free`.
-- `captions`: `burn` (default) puts subtitles in the picture; `sidecar` ships the SRT only, for styles that forbid captions in the picture. The user chooses in Dialog 4; a style that forbids captions in the picture offers `sidecar` only.
+- `text_on_screen`: `none` (no readable word anywhere, signs and screens too: draw pictograms), `short` (one phrase, 40 chars) or `free`. House rule H7 needs a headline and a secondary label, so write `free` even when the style's own file bans or limits text; `none` and `short` are only for a house standard without H7.
+- `captions`: `burn` (default) puts subtitles in the picture; `sidecar` ships the SRT only. The user chooses in Dialog 4. A style's ban on captions does not remove `burn` (H7).
 - `forbid` also lists sources or habits the engine bans (for example "synthesized SFX"): the sound chooser drops a source the card forbids.
 - `sample_assets`: what the style's own samples use: `code`, `generated` (AI illustration, background removed) or `mixed`.
 - `flat_std`: optional. Lower it (about 3) for fine paper grain so texture is not flagged as empty.
@@ -52,7 +52,7 @@ Never store a key. Generated-art sample plus "code" fails the gate until the use
 
 ## 4. Storyboard fields (stage 2b)
 
-Each scene adds `acting` (pose and action), `expression` (one from the hero's sheet) and `screen_text`: `[]` when none, else one entry per readable word, in-world signs included: `{"text": "...", "box": [x, y, w, h], "large": true}`. The box is tight around that text and nothing else, in frame pixels or fractions 0-1. `large` means title-size text.
+Each scene adds `acting` (pose and action), `expression` (one from the hero's sheet) and `screen_text`: `[]` when none, else one entry per readable word, in-world signs included: `{"text": "...", "box": [x, y, w, h], "large": true}`. The box is tight around that text and nothing else, in frame pixels or fractions 0-1. `large` means title-size text. For H7 give every scene a large headline word or number (`large: true`) and a secondary label.
 
 ## 5. Style proof (start of stage 6)
 

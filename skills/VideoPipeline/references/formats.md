@@ -11,16 +11,16 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 | `02_script/storyboard.json` | See below. |
 | `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. `characters.json` is needed only when a hero appears in two or more scenes. |
 | `handoff.md` | Free text, only in split-session mode: user decisions given in chat that no file holds, open spot-checks, next stage. |
-| `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. |
+| `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. Previews, scenes, `final.mp4` and the thumbnail are 1080p or more (short side 1080). |
 | `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. The pause is seconds of silence after it (like `0.6`). `#` lines and blank lines are ignored. Only the text before ` \| ` is checked, by the language rule in `references/language.md`. |
 | `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`. |
-| `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no`. |
+| `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no` (whole numbers, each used once). The picture must keep moving: a still of 2 s or more fails. |
 | `07_sound/cues.json` | See below. Audio files live beside it in `07_sound/`. |
 | `licence.md` | Free text, but every sound file name must appear in it. |
-| `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue; display chars per line: th 44 (Thai vowel and tone marks not counted), en 42, zh 18. |
+| `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue; display chars per line: th 44 (Thai vowel and tone marks not counted), en 42, zh 18. Every line has a cue while it is spoken, and no cue runs past the voice. |
 | `08_mix/final.mp4` | Loudness -14 LUFS (+-1), true peak under -1 dB. |
-| `08_mix/stems/voice.wav`, `sfx.wav`, `music.wav`, `ambience.wav` | Pre-master stems, written after ducking, at the mix's gains (voice and sfx required). While speech plays, SFX loudness must be 10 dB or more under the voice, music and ambience 12 dB or more (0.4 s RMS windows). |
-| `04_voice/asr.json` | `{"01": "transcript of line_01", ...}` from an ASR pass over every clip, any voice. `gate.py voice` checks extra or missing words at line ends. ASR model: Thai `biodatlab/whisper-th-small-combined`; English and Chinese any Whisper (`faster-whisper` or `openai-whisper`, model `small`). If none can be installed, write `{"_skipped": "reason"}`: the gate then passes the ASR part, and the final report must say line ends were not machine-checked. |
+| `08_mix/stems/voice.wav`, `sfx.wav`, `music.wav`, `ambience.wav` | Pre-master stems, written after ducking, at the mix's gains (voice and sfx required), each as long as `final.mp4` (pad with silence). While speech plays, SFX loudness must be 10 dB or more under the voice, music and ambience 12 dB or more (0.4 s RMS windows). |
+| `04_voice/asr.json` | `{"01": "transcript of line_01", ...}` from an ASR pass over every clip, any voice. `gate.py voice` checks extra or missing words at line ends. ASR model: Thai `biodatlab/whisper-th-small-combined`; English and Chinese any Whisper (`faster-whisper` or `openai-whisper`, model `small`). If none can be installed, write `{"_skipped": "reason"}`: the gate then passes the ASR part, and the final report must say line ends were not machine-checked. A line the check gets wrong (a name the ASR spells differently) may be listed in `"_confirmed": ["03"]`, only after the user has listened to it and accepted it. |
 
 ## storyboard.json
 
@@ -60,4 +60,4 @@ Keep to these forms so the scripted gates can read the files. Run from the skill
 
 ## 10_publish/
 
-`publish.md` with `## Title`, `## Description` and `## Disclosure` sections (English headings whatever the video language; the AI-voice disclosure goes in Disclosure or Description; links in Description carry `utm_` parameters), plus `thumbnail.png` (or .jpg) and `subs.srt`. `licence.md` at the work folder root names the voice and every file listed in `cues.json`. `gate.py publish` checks all of it.
+`publish.md` with `## Title`, `## Description` and `## Disclosure` sections (English headings whatever the video language; one line in Disclosure or Description says the voice is AI-generated; every link in Description carries `utm_` parameters), plus `thumbnail.png` (or .jpg, 1080p or more) and `subs.srt`. `licence.md` at the work folder root names the voice on a line with the word `voice` and every file listed in `cues.json`. `09_qa/qa_report.md` has no FAIL line left. `gate.py publish` checks all of it.

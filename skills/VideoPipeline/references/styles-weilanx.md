@@ -13,6 +13,7 @@ Ask the **kind** first: **Art style** (35 looks in 7 families; first option, rec
 (all three checked 2026-12-21: 200)
 
 ## A. House styles (10)
+Use a house style for its **look and kit only**. Do not let its skill run its own workflow: the pipeline owns script, voice, length, format and sound. Several of these skills make videos without narration (blackgold, gilded, lamplight) or in 3:4 (pixel), and lamplight draws pictogram people, which H9 forbids: draw our own characters.
 | Look | Folder (under `styles/`) | Preview file in `docs/assets/styles/` | Skill |
 |---|---|---|---|
 | Pixel hand-drawn (像素手绘风) | `我的风格/像素手绘风` | `pixel-handdrawn.jpg` | `weilanx-creator-pixel-video` |

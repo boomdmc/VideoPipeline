@@ -1,6 +1,6 @@
 # Style catalog: explainer-video (132 styles, 8 families)
 
-† = stick figure, blob or pure typography: it cannot meet the hero rule (30+ parts, never a stick figure). Offer it only with the user's explicit OK (`build-method.md`).
+† = stick figure, blob or pure typography. **Not offered:** house rule H9 forbids it and the hero rule (30+ parts) cannot be met. Skip these rows in lists and options.
 
 Read only the family the user picks (`grep -n '^## ' this file`, then that section). Links, one pattern for all:
 - Preview: `https://raw.githubusercontent.com/doorlessai/explainer-video/main/docs/cards/<slug>.webp` (all checked 2026-12-21: pattern resolves)

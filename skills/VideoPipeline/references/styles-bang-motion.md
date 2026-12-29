@@ -14,13 +14,13 @@ Fits a news video best. Starters: `starter-explainer-<id>.html`.
 | Visual journalism | black, real photos with source tags, highlighter, dashed notes | `jurnalisme` | `09-visual-journalism.jpg` |
 | White catalog | white grid, photo cutouts, mixed type, scribbles | `katalog` | `08-white-catalog.jpg` |
 | Vintage sketch | sepia paper, engraving art, classic serifs, rust notes | `sketsa` | `10-vintage-sketch.jpg` |
-| Cartoon stage | one stage per scene, jointed characters, no captions (`references/kartun-panggung.md`) | `panggung` | `06-cartoon-stage.jpg` |
+| Cartoon stage | one stage per scene, jointed characters (`references/kartun-panggung.md`) | `panggung` | `06-cartoon-stage.jpg` |
 
 ## B. Style directions (10), the skin derived from the brand
 Cinematic dark; Poster colour-block (`02-kinetic-colorblock.jpg`); Editorial light; Paper and print; Retro and analog; Brutalist mono; Pastel playful; Luxury dark; Flat pop with photos (`07-flat-pop-photo.jpg`); Grainy gradient (`01-grainy-gradient.jpg`). Also in the gallery: Flat vector illustration promo (`04-flat-vector.jpg`), SaaS product tour (`03-saas-ui-tour.jpg`).
 
 ## C. Concepts (19), the structure
-1 One continuous shot; 2 Pure typography; 3 Problem to gone; 4 Before and after; 5 Journey inside the UI; 6 Product macro; 7 Object metaphor; 8 Living number; 9 One feature fully demoed; 10 Diegetic question to answer; 11 Rhythmic collage; 12 Logo as stage; 13 Object relay; 14 Brand system showcase; 15 Claim, how, result; 16 Living UI ecosystem; 17 Flat pop with photos; 18 Through the gradient shapes; 19 Product tour with claims.
+1 One continuous shot; 2 Pure typography † (not offered, H9); 3 Problem to gone; 4 Before and after; 5 Journey inside the UI; 6 Product macro; 7 Object metaphor; 8 Living number; 9 One feature fully demoed; 10 Diegetic question to answer; 11 Rhythmic collage; 12 Logo as stage; 13 Object relay; 14 Brand system showcase; 15 Claim, how, result; 16 Living UI ecosystem; 17 Flat pop with photos; 18 Through the gradient shapes; 19 Product tour with claims.
 
 Cartoon collage uses flat illustration cutouts that the starter says are generated and then background-removed: drawn in code it looks plainer (`look.md`, asset source). Visual journalism and White catalog use real photos with source tags.
 

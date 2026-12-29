@@ -21,7 +21,7 @@ Ask after the style is picked (the style card can forbid a source), as one quest
 | **Free-library tracks** | Download each track | Depends on each track (credit, or no commercial use). Read every licence. |
 | **AI music or sound generator** | Account, often an API key | Differs by service and plan; free plans can be non-commercial. Confirm first. |
 
-Record in `brief.md` the source per layer and status (OK, NOT OK, unconfirmed). For a business video with a NOT OK or unconfirmed source, stop and ask: switch, or knowingly accept the risk and record it. Keys: environment variables only (see `voice-choose.md`).
+Record in `brief.md` the source per layer and status (OK, NOT OK, unconfirmed). Music, ambience and SFX must be licensed for commercial use (H5): for a NOT OK or unconfirmed source, stop and ask the user for another source. Keys: environment variables only (see `voice-choose.md`).
 
 ## Planning (2b) and cues (7b)
 
@@ -44,5 +44,5 @@ At 2b give each scene its music mood, ambience and the SFX its moving items make
 
 - **Levels are by loudness, not peak.** A short SFX can peak under the voice and still sound as loud, and it masks words. While speech plays (0.4 s RMS windows), SFX must sit at least 10 dB under the voice, and music and ambience at least 12 dB (aim about 14: tested by ear, 4 dB under was far too loud and 17 dB too quiet). Measure the music level, never leave it unmeasured.
 - **SFX gain:** `sfx_gain` times each cue's `vol_db` is only a start. Mix, run `gate.py mix`, and apply the "lower sfx by at least N dB" it prints (generated effects often need -15 dB or more beyond the default 0.6). Compute the change once from the gate's number and apply it; do not step up and down by ear. Sustained effects (risers, whooshes, scans, drones) hold noise for seconds and sound far louder than their peak shows: keep them short or take them lower than the clicks and hits.
-- **Stems:** before the master write `08_mix/stems/voice.wav`, `sfx.wav`, and `music.wav` and `ambience.wav` if used, after ducking, at the mix's gains. `gate.py mix` fails without `voice.wav` and `sfx.wav`.
+- **Stems:** before the master write `08_mix/stems/voice.wav`, `sfx.wav`, and `music.wav` and `ambience.wav` if used, after ducking, at the mix's gains, each as long as `final.mp4` (pad with silence). `gate.py mix` fails without `voice.wav` and `sfx.wav`.
 - Final -14 LUFS, true peak under -1 dB (`gate.py mix`). Listen to the start and end of every scene cut: no clipped word endings, no abrupt sound stops.
