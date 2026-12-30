@@ -249,6 +249,9 @@ def min_subject_area(w, kind):
     return 0.15 if m and int(m.group(1)) > int(m.group(2)) else 0.2  # unknown shape: the strictest
 
 
+HOST_REASONS = ("opening", "summary", "teaching", "about_host", "presenter_format")
+
+
 def subject_problems(s, min_area):
     """H2: the scene's subject is named, placed and large enough; a host beside it is at most half its size."""
     no, sub, bad, eps = s.get("no"), s.get("subject"), [], 1e-9
@@ -265,6 +268,8 @@ def subject_problems(s, min_area):
         if area < min_area - eps:
             bad.append(f"scene {no} subject.box area {area:.3f} is under {min_area}")
     if s.get("host_box") is not None:
+        if s.get("host_reason") not in HOST_REASONS:
+            bad.append(f"scene {no} has host_box but host_reason is not one of {', '.join(HOST_REASONS)}")
         host = _box(s["host_box"])
         if not host:
             bad.append(f"scene {no} host_box must be [x,y,w,h] with numbers 0-1")
