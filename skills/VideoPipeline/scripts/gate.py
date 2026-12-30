@@ -46,6 +46,10 @@ MIN_SIDE = 1080            # H6: shortest side of anything shown to the user
 FREEZE_NOISE_DB = -70      # freezedetect noise floor: a picture that changes less than this is a still
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
 results = []
+LONG_SECONDS = 180         # a runtime above this is a long video: chapters, chapter proof, paced scenes
+SCENE_MAX_LONG = 20.0      # most seconds of voice one scene of a long video may hold
+CHAPTERS_MIN = 3           # also the fewest chapters YouTube shows
+CHAPTER_GAP = 10           # YouTube: seconds between chapter times
 
 
 def out(ok, stage, msg):
@@ -104,6 +108,29 @@ def brief_val(w, key):
         if m:
             return m.group(1)
     return None
+
+
+def is_long(w):
+    """Runtime over LONG_SECONDS, from the brief line or the stage 0 choice. Legacy folders are left as they were."""
+    c = choices_of(w)
+    chosen = c.get("runtime")
+    runtime = brief_val(w, "runtime") or (chosen.get("value") if isinstance(chosen, dict) else None)
+    m = re.match(r"\s*(\d+(?:\.\d+)?)", str(runtime or ""))
+    return bool(m) and float(m.group(1)) > LONG_SECONDS and c.get("legacy") is not True
+
+
+def chapters_of(w):
+    """script.md as [(title, [line numbers])] from its '## title' headings; lines before the first one have title None."""
+    p, found = w / "02_script/script.md", []
+    for l in read_lines(p) if p.exists() else []:
+        head, num = re.match(r"\s*##\s+(\S.*)$", l), re.match(r"\s*(\d+)\.\s", l)
+        if head:
+            found.append((head.group(1).strip(), []))
+        elif num:
+            if not found:
+                found.append((None, []))
+            found[-1][1].append(int(num.group(1)))
+    return found
 
 
 def lang_of(w):
@@ -230,6 +257,16 @@ def script(w, fact_ids):
             letters = len(re.findall(r"[A-Za-z\u0e00-\u0e7f\u4e00-\u9fff]", m.group(2)))
             if letters >= 5 and len(cls.findall(m.group(2))) / letters < 0.3:
                 bad.append(f"line {m.group(1)} is not written in {lang}")
+    if is_long(w):
+        chapters = chapters_of(w)
+        if chapters and chapters[0][0] is None:
+            bad.append(f"line {chapters[0][1][0]} comes before the first chapter heading ('## title')")
+        named = [c for c in chapters if c[0] is not None]
+        if len(named) < CHAPTERS_MIN:
+            bad.append(f"a video over {LONG_SECONDS}s needs {CHAPTERS_MIN} or more chapter headings ('## title') in script.md, found {len(named)}")
+        empty = [title for title, ls in named if not ls]
+        if empty:
+            bad.append(f"chapter '{empty[0]}' has no script lines")
     report("script", bad, f"{len(nums)} lines, language {lang}")
     return nums
 
@@ -494,6 +531,13 @@ def voice(w, lines):
             total, goal = sum(dur.values()), float(mm.group(1))
             if abs(total - goal) > 0.15 * goal:
                 bad.append(f"total voice length {total:.0f}s is not within 15% of runtime {goal:g}s: fix the script length now, before drawing scenes")
+    board_file = w / "02_script/storyboard.json"
+    if is_long(w) and board_file.exists():
+        data = json.loads(board_file.read_text(encoding="utf-8-sig"))
+        for s in data["scenes"] if isinstance(data, dict) else data:
+            secs = sum(dur.get(n, 0) for n in s.get("lines", []))
+            if secs > SCENE_MAX_LONG:
+                bad.append(f"scene {s.get('no')} holds {secs:.0f}s of voice (over {SCENE_MAX_LONG:g}s): split it in the storyboard")
     report("voice", bad, f"{len(dur)} clips ok, ends checked, ASR skipped ({skipped}): listen to every line end" if skipped
            else f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)"
            + (f"; accepted by ear, not by ASR: lines {sorted(confirmed)}" if confirmed else ""))
@@ -798,6 +842,30 @@ def approvals(w):
             bad.append("style proof answer not recorded in manifest.json style_proof (answer, who, when)")
         else:
             parts.append("style proof recorded")
+    if is_long(w):
+        stop = _cell(brief_val(w, "chapter proof stop")).lower()
+        skip = bool(re.match(r"(off|no\b|\u0e1b\u0e34\u0e14|\u5173)", stop))
+        if skip and choice_problem(choices_of(w), "chapter_proof_stop"):
+            bad.append("the brief turns the chapter proof stop off, but choices.json has no chapter_proof_stop choice from the user")
+        later = {n for _, ls in [c for c in chapters_of(w) if c[0] is not None][1:] for n in ls}
+        board_file = w / "02_script/storyboard.json"
+        data = json.loads(board_file.read_text(encoding="utf-8-sig")) if board_file.exists() else []
+        drawn = (w / "08_mix/final.mp4").exists() or any(
+            later & set(s.get("lines", [])) and (w / f"06_scene/scene_{s['no']:02d}.mp4").exists()
+            for s in (data["scenes"] if isinstance(data, dict) else data))
+        if drawn and not skip:
+            cp = m.get("chapter_proof")
+            proof_file = w / "06_scene/chapter_proof.mp4"
+            if not (isinstance(cp, dict) and cp.get("answer") and cp.get("who") and cp.get("when")):
+                bad.append("chapter proof answer not recorded in manifest.json chapter_proof (answer, who, when): show chapter 1 before drawing the rest")
+            elif not proof_file.exists():
+                bad.append("06_scene/chapter_proof.mp4 missing (chapter 1 as the user saw it)")
+            else:
+                size = video_size(proof_file)
+                if not size or min(size) < MIN_SIDE:
+                    bad.append("06_scene/chapter_proof.mp4 is below 1080p (H6) or not a video")
+            if not bad:
+                parts.append("chapter proof recorded")
     report("approvals", bad, "; ".join(x for x in parts if x))
 
 
@@ -830,6 +898,14 @@ def publish(w):
     plain = [u for u in urls if "utm_" not in u]
     if plain:
         bad.append(f"{len(plain)} Description link(s) without utm_ parameters")
+    if is_long(w):
+        stamps = [int(h or 0) * 3600 + int(mm) * 60 + int(ss) for h, mm, ss in
+                  re.findall(r"(?m)^\s*(?:(\d+):)?(\d{1,2}):([0-5]\d)[ \t]+\S", heads.get("description", ""))]
+        want = len([c for c in chapters_of(w) if c[0] is not None])
+        if len(stamps) < CHAPTERS_MIN or (want and len(stamps) != want):
+            bad.append(f"Description needs a chapter list, one '0:00 Title' line per script chapter ({want}), found {len(stamps)}")
+        elif stamps[0] != 0 or any(b - a < CHAPTER_GAP for a, b in zip(stamps, stamps[1:])):
+            bad.append(f"chapter times must start at 0:00 and be {CHAPTER_GAP}s or more apart")
     qa_file = w / "09_qa/qa_report.md"
     if qa_file.exists() and re.search(r"\bFAIL\b", qa_file.read_text(encoding="utf-8-sig")):
         bad.append("09_qa/qa_report.md still has a FAIL line")
