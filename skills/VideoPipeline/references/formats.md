@@ -29,7 +29,7 @@ Keep to these forms so the scripted gates can read the files. Run with both path
   {"no": 1, "type": "wide", "hero": "who or what the shot is about", "lines": [1, 2],
    "visual": "camera and framing", "tone": "voice tone", "duration": 3.5, "sfx": "...",
    "acting": "leans in, points at the screen", "expression": "worried", "screen_text": [],
-   "subject": {"what": "protein bar", "box": [0.15, 0.25, 0.7, 0.4]}, "host_box": [0.05, 0.6, 0.2, 0.2],
+   "subject": {"what": "what the line is about", "box": [0.15, 0.25, 0.7, 0.4]}, "host_box": [0.05, 0.6, 0.2, 0.2], "subject_exception": "",
    "layers": {"far": ["item", "..."], "mid": ["..."], "near": ["..."], "fx": ["..."]}}
 ]}
 ```
@@ -37,8 +37,9 @@ Keep to these forms so the scripted gates can read the files. Run with both path
 - `type`: `normal`, `wide` (establishing or wide) or `closeup`.
 - Minimums (far/mid/near/fx): normal 5/8/8/5, total 26; wide same layers, total 40; closeup 3/3/6/5. One entry per item, named specifically ("rusted shutter with graffiti", not "building"); scene code draws from this list.
 - Every script line number appears in exactly one scene.
-- `subject` is required in every scene: what the script line is about, and its box as fractions of the frame.
-- `host_box` is required when a narrator or host is on screen and is not the subject.
+- `subject` is required in every scene. Boxes are fractions of the frame (0 to 1). For a comparison, process or group, one box around all of it. For a text card, chart, map or screen recording, that card, chart, map or screen is the subject.
+- `host_box` is required when a presenter, narrator or host is on screen and is not the subject.
+- `"subject_exception": "reason"` is optional: why this scene keeps its subject small or off centre on purpose (reveal, scale shot, style composition). It is listed in `qa_report.md`.
 - `acting` is required. `expression` must be on the hero's sheet when `hero` equals a character `name`. `screen_text` is `[]` or `{"text", "box": [x,y,w,h], "large"}` entries and must respect the style's `text_on_screen` rule (`references/look.md`).
 - Other fields (visual, tone, duration, sfx) are free-form; the gate ignores them.
 
