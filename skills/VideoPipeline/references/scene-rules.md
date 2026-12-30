@@ -54,6 +54,7 @@ A plain rectangle, circle or triangle standing in for an object is a fail.
 
 The hero is the most detailed and best-looking thing in the frame. Never a stick figure, blob or stack of plain shapes. Stricter than rule 2.
 
+- **Subject first:** the hero of a scene is what its script line talks about. A narrator or host is the hero only when the line is about them; otherwise they stand at the side, at most half the subject's size. Record the subject in `storyboard.json`.
 - **Record:** name the hero per scene in `storyboard.json` with `acting` (pose or action) and `expression` (from the sheet). A recurring hero gets one entry in `00_brief/characters.json` and a `character_sheet.png` (parts back to front, expressions, proportions; format and checks in `references/look.md`). Draw from the sheet every time; never redraw a character per scene.
 - **Parts:** 30+ for a person or animal (head, face with eyes, brows, nose, mouth, ears, hair in several masses, neck, shoulders, torso, arms, hands with fingers, legs, feet, clothes with collar, sleeves, folds, seams, pockets, belt, bag, props held correctly).
 - **Face:** readable emotion that fits the story beat.

@@ -235,6 +235,36 @@ def script(w, fact_ids):
 
 
 # ---------- stage 2b: storyboard ----------
+def _box(v):
+    """[x, y, w, h] with a positive size, or None."""
+    ok = isinstance(v, list) and len(v) == 4 and all(type(n) in (int, float) for n in v)
+    return v if ok and v[2] > 0 and v[3] > 0 else None
+
+
+def subject_problems(s):
+    """H2: the scene's subject is named, centred and large; a host beside it is at most half its size."""
+    no, sub, bad, eps = s.get("no"), s.get("subject"), [], 1e-9
+    sub = sub if isinstance(sub, dict) else {}
+    if not str(sub.get("what") or "").strip():
+        bad.append(f"scene {no} has no subject.what")
+    box = _box(sub.get("box"))
+    if not box:
+        bad.append(f"scene {no} has no subject.box [x,y,w,h]")
+    else:
+        cx, cy, area = box[0] + box[2] / 2, box[1] + box[3] / 2, box[2] * box[3]
+        if not (0.3 - eps <= cx <= 0.7 + eps and 0.25 - eps <= cy <= 0.65 + eps):
+            bad.append(f"scene {no} subject.box centre ({cx:.2f}, {cy:.2f}) outside x 0.3-0.7, y 0.25-0.65")
+        if area < 0.2 - eps:
+            bad.append(f"scene {no} subject.box area {area:.2f} is under 0.2")
+    if s.get("host_box") is not None:
+        host = _box(s["host_box"])
+        if not host:
+            bad.append(f"scene {no} host_box must be [x,y,w,h]")
+        elif box and host[2] * host[3] > box[2] * box[3] / 2 + eps:
+            bad.append(f"scene {no} host_box area {host[2] * host[3]:.2f} is over half of subject.box {box[2] * box[3]:.2f}")
+    return bad
+
+
 def board(w, lines):
     f = w / "02_script/storyboard.json"
     data = json.loads(f.read_text(encoding="utf-8-sig"))
@@ -244,12 +274,15 @@ def board(w, lines):
         bad.append("storyboard has no scenes")
     if not lines:
         bad.append("no script lines (02_script/script.md missing or empty): line coverage cannot be checked")
+    legacy = choices_of(w).get("legacy") is True
     for s in scenes:
         no, kind = s.get("no"), s.get("type", "normal")
         if type(no) is not int or no in used:
             bad.append(f"scene number {no!r} must be a whole number used once")
         else:
             used.add(no)
+        if not legacy:
+            bad += subject_problems(s)
         if kind not in MIN:
             bad.append(f"scene {no} type '{kind}' not normal/wide/closeup")
             continue
