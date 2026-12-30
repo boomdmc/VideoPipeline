@@ -157,7 +157,17 @@ The gate cannot tell whether a drawing looks like the style. That judgement stay
 <summary><b>House standard: quality rules for every video</b></summary>
 <br>
 
-[`house-standard.md`](skills/VideoPipeline/references/house-standard.md) asks for the highest picture and sound quality, a main character that stands out, clear speech at -14 LUFS with on-time effects, commercial-use music and effects, **1080p for everything shown to you** (drafts included), phone-readable on-screen text, fully detailed characters drawn for the video, and on claude-shorts-skills 3D backgrounds that interact with the 2D hero. Stage 9 reports each rule and publishing is blocked until all pass. Edit the file to set your own standard.
+[`house-standard.md`](skills/VideoPipeline/references/house-standard.md) holds the rules every video must meet:
+
+- **Quality:** highest picture and sound, and **1080p for everything shown to you**, drafts included.
+- **Clear story:** the subject of each scene is what you see first, and each scene reads within 1 second with sound off.
+- **Comfortable to watch:** a quiet background, little text on screen, and no step or flow bar unless you ask for one.
+- **Presenters:** a narrator or recurring character appears only where it belongs (opening, summary, teaching, a line about them, or a presenter format).
+- **On-screen text:** phone-readable, never over a face or hiding the subject.
+- **Sound:** clear speech at -14 LUFS, effects on time, music and effects licensed for commercial use.
+- **Characters:** fully detailed and drawn for the video. On claude-shorts-skills: 3D backgrounds with 2D characters that interact with 3D objects.
+
+Stage 9 reports each rule and publishing is blocked until all pass. Edit the file to set your own standard.
 
 </details>
 
@@ -209,6 +219,8 @@ Details: [`sound.md`](skills/VideoPipeline/references/sound.md).
 ## ✅ Scripted gates
 
 [`scripts/gate.py`](skills/VideoPipeline/scripts/gate.py) checks what a script can measure, so Claude does not have to read files or logs.
+
+For the storyboard it checks scene detail, the size and position of each scene's declared subject, and that a presenter beside the subject is small and has a stated reason (`host_reason`).
 
 ```powershell
 python skills/VideoPipeline/scripts/gate.py preflight work/my-video     # tools, packages, font and key
