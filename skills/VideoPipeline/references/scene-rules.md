@@ -31,7 +31,7 @@ Every scene is packed and cinematic, never bare. Plan and list items at 2b, draw
 
 **Motion:** at least 3 separate moving or flickering items per scene. Frames are never static.
 
-**Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the style card (`00_brief/style.json`): palette, line, texture, forbidden things, text rule. For 9:16 keep the subject and text inside the Shorts safe zone: margins top 8%, right 16%, bottom 25%, left 4%. Never copy a known character, logo or brand.
+**Fit:** every item suits the scene's place, time and story, and never hides the subject, subtitle area or on-screen text. When busy, build contrast (subject strongest, props mid, background softer) instead of removing items. Keep the style card (`00_brief/style.json`): palette, line, texture, forbidden things, text rule. For 9:16 keep the subject and text inside the safe area in `## Frames`. Never copy a known character, logo or brand.
 
 **Record:** `storyboard.json` lists every item by name, per layer, per scene (`formats.md`). `gate.py board` computes the counts; a scene below the minimums fails 2b. Scene code reads this file, so the list is never written twice.
 
@@ -72,3 +72,16 @@ The hero is the most detailed and best-looking thing in the frame. Never a stick
 5. Fail goes back to 2b (list, key parts, hero, sheet) or 6 (redraw). Note the fix in the storyboard.
 
 All checks apply to every scene, none are sampled.
+
+## Frames: safe area and subtitle preset
+
+Lay out each shape on its own; never crop or shrink one into the other. Starting values, checked on the first rendered frame at phone width.
+
+| Frame | Keep text and faces out of | ASS preset (PlayRes = frame size) | Characters per line |
+|---|---|---|---|
+| 1920x1080, up to 180 s | outer 5% | Fontsize 54, MarginL/R 120, MarginV 60 | th 44, en 42, zh 18 |
+| 1920x1080, over 180 s | outer 5% | Fontsize 44, MarginL/R 160, MarginV 50 | th 44, en 42, zh 18 |
+| 1080x1920 Instagram or Facebook Reels | top 14%, bottom 35%, sides 6% | Fontsize 56, MarginL/R 80, MarginV 690 | th 28, en 28, zh 15 |
+| 1080x1920 (Shorts, TikTok) | top 10%, bottom 22%, right 12% | Fontsize 56, MarginL 80, MarginR 140, MarginV 440 | th 28, en 28, zh 15 |
+
+Thai has no spaces between words: break lines by hand (`\N` in ASS) at phrase ends. Larger sizes such as 4K scale these values.

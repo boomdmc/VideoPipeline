@@ -16,7 +16,7 @@ Optional brief lines `runtime: <seconds>` and `format: <W>x<H>@<fps>` make the s
 Needs python 3.9+ and ffmpeg/ffprobe on PATH. `flat`, `palette`, `contrast` and the `look` stage also need Pillow and numpy.
 Exit code 1 if any check fails. Prints line numbers, never Thai text (Windows console safe).
 """
-import importlib.util, io, json, os, re, shutil, subprocess, sys
+import hashlib, importlib.util, io, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 try:
@@ -33,8 +33,9 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 TEXT_RULES, SAMPLE_ASSETS, ASSET_SOURCES = ("none", "short", "free"), ("code", "generated", "mixed"), ("code", "generated", "supplied")
 PALETTE_DIST, PALETTE_MIN = 70, 0.55  # RGB distance to the nearest palette colour; share of pixels that must be that close
 CONTRAST_MIN, CONTRAST_LARGE = 4.5, 3.0  # WCAG ratios for normal and large text
-LANGS = {"th": "th", "thai": "th", "en": "en", "english": "en", "zh": "zh", "chinese": "zh", "mandarin": "zh"}
+LANGS = {"th": "th", "thai": "th", "\u0e44\u0e17\u0e22": "th", "\u4e2d\u6587": "zh", "en": "en", "english": "en", "zh": "zh", "chinese": "zh", "mandarin": "zh"}
 SUB_MAX = {"th": 44, "en": 42, "zh": 18}  # subtitle display characters per line, by language
+SUB_MAX_TALL = {"th": 28, "en": 28, "zh": 15}  # the same on a frame taller than wide (9:16)
 SCRIPT_CLASS = {"th": r"[\u0e00-\u0e7f]", "en": r"[A-Za-z]", "zh": r"[\u4e00-\u9fff]"}
 SFX_BELOW_VOICE_DB = 10.0  # while speech plays, SFX loudness (0.4 s RMS) must sit this far under the voice
 BED_BELOW_VOICE_DB = 12.0  # floor for music and ambience (aim about 14)
@@ -106,8 +107,100 @@ def brief_val(w, key):
     if p.exists():
         m = re.search(rf"^\W*{key}\W*[:=|]\s*(.+?)\s*$", p.read_text(encoding="utf-8-sig"), re.I | re.M)
         if m:
-            return m.group(1)
+            return m.group(1).strip().strip("*`_| ").rstrip(". ") or None
     return None
+
+
+SECONDS = r"(\d+(?:\.\d+)?)\s*(?:s|sec|secs|seconds?|\u0e27\u0e34\u0e19\u0e32\u0e17\u0e35|\u79d2)?(?:\s*[(\uff08].*)?"
+SIZE_FPS = r"(\d+)\s*x\s*(\d+)\s*@\s*(\d+(?:\.\d+)?).*"
+
+
+def format_of(w):
+    """(width, height, fps) from the brief's format line, or None."""
+    m = re.fullmatch(SIZE_FPS, brief_val(w, "format") or "")
+    return (int(m.group(1)), int(m.group(2)), float(m.group(3))) if m else None
+
+
+def brief_problems(w, choices):
+    """A brief line the gates cannot read switches their checks off without a word, so it fails here."""
+    if choices.get("legacy") is True or not (w / "00_brief/brief.md").exists():
+        return []
+    bad, rt, fmt, lang = [], brief_val(w, "runtime"), format_of(w), brief_val(w, "language")
+    mm = re.fullmatch(SECONDS, rt or "")
+    if not mm:
+        bad.append(f"brief.md needs 'runtime: <seconds>' as a plain number like 600, got '{rt or 'nothing'}'")
+    if not fmt:
+        bad.append(f"brief.md needs 'format: <width>x<height>@<fps>' like 1920x1080@30, got '{brief_val(w, 'format') or 'nothing'}'")
+    word = re.match(r"[A-Za-z]+|\u0e44\u0e17\u0e22|\u4e2d\u6587", lang or "")
+    if lang and not (word and word.group(0).lower() in LANGS):
+        bad.append(f"brief language '{lang}' is not one of th, en, zh")
+    chosen = choices.get("runtime")
+    value = re.fullmatch(SECONDS, str(chosen.get("value") if isinstance(chosen, dict) else ""))
+    if mm and value and float(value.group(1)) != float(mm.group(1)):
+        bad.append(f"brief runtime {mm.group(1)} differs from the user's choice {value.group(1)}")
+    engine = choices.get("engine")
+    engine = str(engine.get("value") if isinstance(engine, dict) else "").lower()
+    if fmt and mm:
+        tall = fmt[1] > fmt[0]
+        if "shorts" in engine and not (tall and 55 <= float(mm.group(1)) <= 70):
+            bad.append("claude-shorts-skills makes 9:16 videos of 55-70 s only: change the engine, format or runtime with the user")
+        if ("weilanx" in engine or "cpp" in engine) and fmt[1] >= fmt[0]:
+            bad.append(f"the chosen engine makes 16:9 only, the format is {fmt[0]}x{fmt[1]}: change one with the user")
+    return bad
+
+
+def digest(data):
+    return hashlib.sha256(data if isinstance(data, bytes) else str(data).encode("utf-8")).hexdigest()[:16]
+
+
+def output_of(path):
+    """Fingerprint of a made file: its content and when it was written, so an identical re-render counts as redone."""
+    return f"{digest(path.read_bytes())}:{path.stat().st_mtime_ns}"
+
+
+def made_from(record, now):
+    """Compare {name: [source hash, output hash]} with the record kept beside the outputs.
+    Returns the names whose source changed while the output stayed the same, and writes the rest down."""
+    try:
+        old = json.loads(record.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = {}
+    stale, new = [], {}
+    for name, (source, output) in now.items():
+        was = old.get(name)
+        if was and was[0] != source and was[1] == output:
+            stale.append(name)
+            new[name] = was
+        else:
+            new[name] = [source, output]
+    if new != old:
+        record.write_text(json.dumps(new, indent=1), encoding="utf-8")
+    return stale
+
+
+def reading_of(w):
+    """{line number: its reading rows, text and pause} from 03_reading/reading.md."""
+    p, got = w / "03_reading/reading.md", {}
+    for l in read_lines(p) if p.exists() else []:
+        m = re.match(r"\s*(\d+)(?:\.\d+)?\s*:\s*(.*)$", l)
+        if m:
+            got.setdefault(int(m.group(1)), []).append(m.group(2).strip())
+    return got
+
+
+def timeline(w, scenes, dur):
+    """(start of every line, start of every scene, total length) on the joined video: each scene's mp4 length
+    (its voice length until it is rendered), its lines one after another from its start."""
+    lines, starts, t = {}, {}, 0.0
+    for sc in sorted(scenes, key=lambda x: x.get("no", 0)):
+        starts[sc.get("no")] = t
+        at = t
+        for n in sc.get("lines", []):
+            lines[n] = at
+            at += dur.get(n, 0.0)
+        p = w / f"06_scene/scene_{sc.get('no', 0):02d}.mp4"
+        t += duration(p) if p.exists() else at - t
+    return lines, starts, t
 
 
 def is_long(w):
@@ -137,7 +230,7 @@ def lang_of(w):
     """(code, problem). Reads 'language: th|en|zh' from 00_brief/brief.md; default th."""
     p = w / "00_brief/brief.md"
     if p.exists():
-        m = re.search(r"^\W*language\W*[:=|]\s*([A-Za-z]+)", p.read_text(encoding="utf-8-sig"), re.I | re.M)
+        m = re.search(r"^\W*language\W*[:=|]\s*\W*?([A-Za-z]+|\u0e44\u0e17\u0e22|\u4e2d\u6587)", p.read_text(encoding="utf-8-sig"), re.I | re.M)
         if m:
             code = LANGS.get(m.group(1).lower())
             return (code, None) if code else ("th", f"brief language '{m.group(1)}' must be th, en or zh")
@@ -197,6 +290,7 @@ def brief(w):
         out(False, "brief", "00_brief/choices.json is missing or unreadable: ask the user the stage 0 questions before any other work")
         return
     bad = [p for p in (choice_problem(d, k) for k in CHOICES) if p]
+    bad += brief_problems(w, d)
     topic = d.get("topic")
     if isinstance(topic, dict) and str(topic.get("value", "")).strip().lower() in ("none", "n/a", "-", "test"):
         bad.append("topic must say what the video is about")
@@ -298,6 +392,8 @@ def subject_problems(s, min_area):
     box = _box(sub.get("box"))
     if not box:
         bad.append(f"scene {no} has no subject.box [x,y,w,h] with numbers 0-1")
+    elif box[0] + box[2] > 1.005 or box[1] + box[3] > 1.005:
+        bad.append(f"scene {no} subject.box runs off the frame")
     elif not str(s.get("subject_exception") or "").strip():
         cx, cy, area = box[0] + box[2] / 2, box[1] + box[3] / 2, box[2] * box[3]
         if not (0.25 - eps <= cx <= 0.75 + eps and 0.25 - eps <= cy <= 0.7 + eps):
@@ -313,6 +409,41 @@ def subject_problems(s, min_area):
         elif box and host[2] * host[3] > box[2] * box[3] / 2 + eps:
             bad.append(f"scene {no} host_box area {host[2] * host[3]:.3f} is over half of subject.box {box[2] * box[3]:.3f}")
     return bad
+
+
+SHOTS = ("wide", "medium", "close", "detail")
+
+
+def frame_problems(scenes):
+    """references/composition.md: every scene says its shot, layout and light; no third scene in a row with one shot size."""
+    bad, before = [], []
+    for sc in sorted(scenes, key=lambda x: x.get("no", 0) if isinstance(x.get("no"), int) else 0):
+        no, f = sc.get("no"), sc.get("frame")
+        f = f if isinstance(f, dict) else {}
+        shot = str(f.get("shot") or "").strip().lower()
+        lack = [k for k in ("layout", "light") if len(str(f.get(k) or "").strip()) < 3]
+        if shot not in SHOTS:
+            lack.insert(0, f"shot ({', '.join(SHOTS)})")
+        if lack:
+            bad.append(f"scene {no} frame lacks {', '.join(lack)} (references/composition.md)")
+        elif before[-2:] == [shot, shot] and not str(f.get("repeat_reason") or "").strip():
+            bad.append(f"scene {no} is the third '{shot}' shot in a row: change the shot size, or give frame.repeat_reason")
+        before.append(shot)
+    return bad
+
+
+def scene_caps(w, scenes):
+    """Long videos: scenes whose voice is over the cap, once durations.json exists."""
+    f = w / "04_voice/durations.json"
+    if not (is_long(w) and f.exists()):
+        return []
+    dur = {int(k): float(v) for k, v in json.loads(f.read_text(encoding="utf-8-sig")).items()}
+    found = []
+    for sc in scenes:
+        secs = sum(dur.get(n, 0) for n in sc.get("lines", []))
+        if secs > SCENE_MAX_LONG:
+            found.append(f"scene {sc.get('no')} holds {secs:.0f}s of voice (over {SCENE_MAX_LONG:g}s): split it in the storyboard")
+    return found
 
 
 def board(w, lines):
@@ -363,6 +494,9 @@ def board(w, lines):
     for n in seen:
         if lines and n not in lines:
             bad.append(f"scene cites unknown line {n}")
+    bad += scene_caps(w, scenes)
+    if choices_of(w).get("legacy") is not True:
+        bad += frame_problems(scenes)
     report("board", bad, f"{len(scenes)} scenes meet detail minimums")
     return scenes
 
@@ -460,6 +594,7 @@ def voice(w, lines):
         bad.append("durations.json has no clips")
     if not lines:
         bad.append("no script lines (02_script/script.md missing or empty): cannot check that every line has a clip")
+    clips = {}
     for n in sorted(set(lines) | set(dur)):
         p = w / f"04_voice/line_{n:02d}.wav"
         if not p.exists():
@@ -477,6 +612,7 @@ def voice(w, lines):
         if n not in dur:
             bad.append(f"line {n} not in durations.json")
         a = pcm(p)
+        clips[n] = (envelope(a), real)
         if not a:
             bad.append(f"line {n} has no audio")
         if len(a) > 4800:
@@ -498,6 +634,15 @@ def voice(w, lines):
             bad.append("04_voice/voice_all.wav missing (the line clips joined in order; the engine reads it)")
         elif abs(duration(joined) - sum(dur.values())) > 0.2:
             bad.append(f"voice_all.wav is {duration(joined):.2f}s, the clips add up to {sum(dur.values()):.2f}s: join them again")
+        else:
+            whole, at = pcm(joined), 0.0
+            for n in sorted(clips):
+                env, length = clips[n]
+                part = envelope(whole[int(round(at * 16000)):int(round((at + length) * 16000))])
+                at += length
+                if differs(env, part):
+                    bad.append(f"voice_all.wav does not play line {n} at its place: join the clips in number order (9, 10, 11 not 10, 100, 11)")
+                    break
     asr = w / "04_voice/asr.json"
     ref = read_reading(w)
     skipped, confirmed = "", set()
@@ -531,6 +676,17 @@ def voice(w, lines):
             total, goal = sum(dur.values()), float(mm.group(1))
             if abs(total - goal) > 0.15 * goal:
                 bad.append(f"total voice length {total:.0f}s is not within 15% of runtime {goal:g}s: fix the script length now, before drawing scenes")
+    if choices_of(w).get("legacy") is not True:
+        reading_now, now = reading_of(w), {}
+        for n in sorted(dur):
+            p = w / f"04_voice/line_{n:02d}.wav"
+            if p.exists() and n in reading_now:
+                now[f"{n:02d}"] = [digest("\n".join(reading_now[n])), output_of(p)]
+        if now:
+            for name in made_from(w / "04_voice/made_from.json", now):
+                bad.append(f"line {int(name)}: its reading text changed after the clip was made: make the clip again")
+    if choices_of(w).get("legacy") is not True and rt and not is_long(w) and sum(dur.values()) > LONG_SECONDS * 1.05:
+        bad.append(f"the voice is {sum(dur.values()):.0f}s: over {LONG_SECONDS}s is a long video, so shorten it or set the runtime with the user")
     board_file = w / "02_script/storyboard.json"
     if is_long(w) and board_file.exists():
         data = json.loads(board_file.read_text(encoding="utf-8-sig"))
@@ -569,6 +725,16 @@ def scene(w, scenes, dur):
         still = frozen_seconds(p, d)
         if still:
             bad.append(f"scene {no} picture does not move for {still:.1f}s (at least 3 things must move in every scene)")
+    if choices_of(w).get("legacy") is not True:
+        now = {}
+        for sc in scenes:
+            p = w / f"06_scene/scene_{sc['no']:02d}.mp4"
+            if p.exists():
+                drawn = {k: sc.get(k) for k in ("lines", "hero", "subject", "host_box", "acting", "expression", "screen_text", "layers", "frame", "camera")}
+                now[f"{sc['no']:02d}"] = [digest(json.dumps(drawn, sort_keys=True, ensure_ascii=False)), output_of(p)]
+        if now:
+            for name in made_from(w / "06_scene/made_from.json", now):
+                bad.append(f"scene {int(name)}: its storyboard entry changed after it was rendered: render it again")
     if len(set(fmt.values())) > 1:
         bad.append("scenes differ in codec/size/fps: " + str(sorted(set(fmt.values()))[:2]))
     if choices_of(w).get("legacy") is not True:
@@ -602,7 +768,9 @@ def ts(t):
 
 def sub(w, scenes=(), dur=None, maxchars=None):
     lang = lang_of(w)[0]
-    maxchars = maxchars or SUB_MAX[lang]
+    legacy, fmt = choices_of(w).get("legacy") is True, format_of(w)
+    tall = bool(fmt) and fmt[1] > fmt[0] and not legacy
+    maxchars = maxchars or (SUB_MAX_TALL if tall else SUB_MAX)[lang]
     txt = (w / "07_sub/subs.srt").read_text(encoding="utf-8-sig")
     bad, prev_end, n, spans = [], 0.0, 0, []
     for blk in re.split(r"\n\s*\n", txt.strip()):
@@ -631,6 +799,18 @@ def sub(w, scenes=(), dur=None, maxchars=None):
         bad.append("no cues")
     elif not dur:
         bad.append("04_voice/durations.json missing or empty: cue timing cannot be checked")
+    elif not legacy and scenes:
+        starts, _, total = timeline(w, scenes, dur)
+        if prev_end > total + 0.5:
+            bad.append(f"last cue ends at {prev_end:.1f}s but the video is {total:.1f}s: timing does not match the voice on the scene timeline")
+        for k in sorted(dur):
+            t = starts.get(k)
+            if t is None:
+                continue
+            if not any(a <= t + 1.0 and b >= t + min(0.4, dur[k] / 2) for a, b in spans):
+                bad.append(f"line {k} has no cue while it is spoken (starts at {t:.1f}s: scene start plus the voice before it in that scene)")
+            elif any(a < t - 1.2 and b > t + 1.2 for a, b in spans):
+                bad.append(f"a cue runs from the line before into line {k} at {t:.1f}s: the subtitle timing has drifted")
     else:
         # A line starts after the voice before it, plus up to 0.3 s of padding for each earlier scene.
         order = {line: i for i, s in enumerate(scenes) for line in s.get("lines", [])}
@@ -703,6 +883,19 @@ def sound(w, scenes):
         if s["no"] not in covered:
             bad.append(f"scene {s['no']} has no music or ambience")
     report("sound", bad, f"{len(cues.get('music', []))} music, {len(cues.get('ambience', []))} ambience, {len(cues.get('sfx', []))} sfx cues; every scene covered, all files licensed (ducking and balance: listen)")
+
+
+def envelope(a, step=1600):
+    """Loudness of each 100 ms, so two recordings of the same words can be compared whatever their level."""
+    return [sum(abs(x) for x in a[i:i + step:8]) for i in range(0, len(a) - step + 1, step)]
+
+
+def differs(a, b):
+    n = min(len(a), len(b))
+    if n < 3:
+        return False
+    ma, mb = sum(a[:n]) / n or 1, sum(b[:n]) / n or 1
+    return sum(abs(x / ma - y / mb) for x, y in zip(a[:n], b[:n])) / n > 0.35
 
 
 def pcm(path, sr=16000):
@@ -779,7 +972,7 @@ def stem_peak(path):
 
 
 # ---------- stage 8: mix ----------
-def mix(w):
+def mix(w, scenes=()):
     p = w / "08_mix/final.mp4"
     txt = run(["ffmpeg", "-hide_banner", "-i", str(p), "-af", "loudnorm=I=-14:TP=-1:print_format=json", "-f", "null", "-"])
     m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", txt, re.S)
@@ -799,6 +992,21 @@ def mix(w):
             bad.append("final.mp4 has no video stream")
         elif min(size) < MIN_SIDE:
             bad.append(f"final.mp4 is {size[0]}x{size[1]}, below 1080p (H6)")
+        want = format_of(w)
+        if size and want:
+            v = next(x for x in probe(p)["streams"] if x["codec_type"] == "video")
+            n, d2 = (v["r_frame_rate"].split("/") + ["1"])[:2]
+            fps = float(n) / float(d2 or 1)
+            if tuple(size) != want[:2] or abs(fps - want[2]) > 0.05:
+                bad.append(f"final.mp4 is {size[0]}x{size[1]}@{fps:g}, the brief says {brief_val(w, 'format')}")
+        parts_on_disk = [w / f"06_scene/scene_{sc['no']:02d}.mp4" for sc in scenes]
+        length = duration(p)
+        if parts_on_disk and all(x.exists() for x in parts_on_disk):
+            expected = sum(duration(x) for x in parts_on_disk)
+            if abs(length - expected) > 0.5 + 0.01 * len(parts_on_disk):
+                bad.append(f"final.mp4 is {length:.1f}s, its {len(parts_on_disk)} scenes add up to {expected:.1f}s: join them again")
+        if "short" in (brief_val(w, "platform") or "").lower() and length > 180:
+            bad.append(f"final.mp4 is {length:.0f}s: YouTube Shorts takes 180 s at most")
     st = w / "08_mix/stems"
     if (st / "voice.wav").exists():
         b2, parts = stem_levels(st, duration(p))
@@ -842,6 +1050,18 @@ def approvals(w):
             bad.append("style proof answer not recorded in manifest.json style_proof (answer, who, when)")
         else:
             parts.append("style proof recorded")
+    started = (w / "02_script/storyboard.json").exists() or (w / "04_voice/durations.json").exists()
+    if choices_of(w).get("legacy") is not True:
+        sp = m.get("script_proof")
+        if _cell(brief_val(w, "script stop")).lower().startswith("on") and started:
+            if not (isinstance(sp, dict) and sp.get("answer") and sp.get("who") and sp.get("when")):
+                bad.append("script proof answer not recorded in manifest.json script_proof (answer, who, when): show the script and facts before making voice")
+        said = [p.read_text(encoding="utf-8-sig") for p in (w / "01_news/facts.md", w / "02_script/script.md") if p.exists()]
+        records = {"A": (m.get("approvals") or {}).get("A") or (m.get("approvals") or {}).get("a"), "script_proof": sp}
+        now = {k: [digest("\n".join(said)), digest(json.dumps(r, sort_keys=True, ensure_ascii=False))] for k, r in records.items() if r and said}
+        if now:
+            for name in made_from(w / "00_brief/approved.json", now):
+                bad.append(f"facts or script changed after {name} was given: show them again and record the new answer with its date and time (like 2026-12-30 14:05)")
     if is_long(w):
         stop = _cell(brief_val(w, "chapter proof stop")).lower()
         skip = bool(re.match(r"(off|no\b|\u0e1b\u0e34\u0e14|\u5173)", stop))
@@ -864,12 +1084,26 @@ def approvals(w):
                 size = video_size(proof_file)
                 if not size or min(size) < MIN_SIDE:
                     bad.append("06_scene/chapter_proof.mp4 is below 1080p (H6) or not a video")
+                elif format_of(w) and tuple(size) != format_of(w)[:2]:
+                    bad.append(f"06_scene/chapter_proof.mp4 is {size[0]}x{size[1]}, the brief says {brief_val(w, 'format')}")
+                else:
+                    named = [c for c in chapters_of(w) if c[0] is not None]
+                    dfile = w / "04_voice/durations.json"
+                    said = json.loads(dfile.read_text(encoding="utf-8-sig")) if dfile.exists() else {}
+                    need = sum(float(v) for k, v in said.items() if named and int(k) in named[0][1])
+                    if duration(proof_file) < need - 1.0:
+                        bad.append(f"06_scene/chapter_proof.mp4 is {duration(proof_file):.0f}s, chapter 1 has {need:.0f}s of voice: put the whole chapter in it")
             if not bad:
                 parts.append("chapter proof recorded")
     report("approvals", bad, "; ".join(x for x in parts if x))
 
 
-def publish(w):
+def has_fail(text):
+    """A FAIL verdict in a QA report; a count like '0 FAIL' or 'FAIL: 0' is not one."""
+    return bool(re.search(r"\bFAIL\b", re.sub(r"(?i)\b(?:0|no|zero)\s+fail\w*|\bfail\w*\s*[:=]\s*0\b", "", text)))
+
+
+def publish(w, scenes=(), dur=None):
     """10_publish/publish.md: title, description, disclosure, thumbnail, SRT, UTM on links, full licence log."""
     pd = w / "10_publish"
     txt = (pd / "publish.md").read_text(encoding="utf-8-sig")
@@ -892,22 +1126,50 @@ def publish(w):
         size = video_size(thumbs[0])
         if not size or min(size) < MIN_SIDE:
             bad.append(f"{thumbs[0].name} is below 1080p (H6) or not an image")
+        else:
+            want = format_of(w)
+            if want and (size[0] > size[1]) != (want[0] > want[1]):
+                bad.append(f"{thumbs[0].name} is {size[0]}x{size[1]}: give it the same shape as the video")
+            if "youtube" in (brief_val(w, "platform") or "").lower() and thumbs[0].stat().st_size > 2_000_000:
+                bad.append(f"{thumbs[0].name} is over 2 MB (YouTube's limit)")
+    if "youtube" in (brief_val(w, "platform") or "").lower():
+        title = (heads.get("title") or "").strip()
+        if len(title) > 100:
+            bad.append(f"title is {len(title)} characters (YouTube takes 100)")
+        size_bytes = len((heads.get("description") or "").strip().encode("utf-8"))
+        if size_bytes > 5000:
+            bad.append(f"description is {size_bytes} bytes (YouTube takes 5000; a Thai letter is 3)")
     if not (pd / "subs.srt").exists():
         bad.append("10_publish/subs.srt missing")
     urls = re.findall(r"https?://\S+", heads.get("description", ""))
-    plain = [u for u in urls if "utm_" not in u]
+    cited = "".join((w / f).read_text(encoding="utf-8-sig") for f in ("01_news/facts.md", "licence.md") if (w / f).exists())
+    plain = [u for u in urls if "utm_" not in u and u.rstrip(").,") not in cited]
     if plain:
         bad.append(f"{len(plain)} Description link(s) without utm_ parameters")
     if is_long(w):
-        stamps = [int(h or 0) * 3600 + int(mm) * 60 + int(ss) for h, mm, ss in
-                  re.findall(r"(?m)^\s*(?:(\d+):)?(\d{1,2}):([0-5]\d)[ \t]+\S", heads.get("description", ""))]
+        blocks, block = [], []
+        for l in heads.get("description", "").splitlines() + ["end"]:
+            t = re.match(r"\s*(?:(\d+):)?(\d{1,2}):([0-5]\d)[ \t]+\S", l)
+            if t:
+                block.append(int(t.group(1) or 0) * 3600 + int(t.group(2)) * 60 + int(t.group(3)))
+            elif block and l.strip():
+                blocks.append(block)
+                block = []
+        stamps = next((b for b in blocks if b[0] == 0), max(blocks, key=len, default=[]))
         want = len([c for c in chapters_of(w) if c[0] is not None])
         if len(stamps) < CHAPTERS_MIN or (want and len(stamps) != want):
             bad.append(f"Description needs a chapter list, one '0:00 Title' line per script chapter ({want}), found {len(stamps)}")
         elif stamps[0] != 0 or any(b - a < CHAPTER_GAP for a, b in zip(stamps, stamps[1:])):
             bad.append(f"chapter times must start at 0:00 and be {CHAPTER_GAP}s or more apart")
+        elif scenes and dur and want:
+            line_at = timeline(w, scenes, dur)[0]
+            real = [line_at.get(ls[0]) for title, ls in chapters_of(w) if title is not None and ls]
+            off = [(a, b) for a, b in zip(stamps, real) if b is not None and abs(a - b) > 2]
+            if off:
+                a, b = off[0]
+                bad.append(f"chapter time {a // 60}:{a % 60:02d} does not match the video: that chapter starts at {int(b) // 60}:{int(b) % 60:02d}")
     qa_file = w / "09_qa/qa_report.md"
-    if qa_file.exists() and re.search(r"\bFAIL\b", qa_file.read_text(encoding="utf-8-sig")):
+    if qa_file.exists() and has_fail(qa_file.read_text(encoding="utf-8-sig")):
         bad.append("09_qa/qa_report.md still has a FAIL line")
     lic = w / "licence.md"
     if not lic.exists() or not lic.read_text(encoding="utf-8-sig").strip():
@@ -992,7 +1254,8 @@ def hex_rgb(h):
 def palette_frac(img, palette, dist=PALETTE_DIST):
     import numpy as np
     from PIL import Image
-    a = np.asarray(Image.open(img).convert("RGB").resize((192, 108)), dtype=float).reshape(-1, 3)
+    pic = Image.open(img).convert("RGB")
+    a = np.asarray(pic.resize((108, 192) if pic.height > pic.width else (192, 108)), dtype=float).reshape(-1, 3)
     P = np.array([hex_rgb(c) for c in palette], dtype=float)
     d = np.sqrt(((a[:, None, :] - P[None, :, :]) ** 2).sum(axis=2)).min(axis=1)
     return float((d <= dist).mean())
@@ -1101,6 +1364,23 @@ def txt_of(t):
     return t if isinstance(t, str) else str(t.get("text", ""))
 
 
+def outside_frame(box, size, shorts, reels=False):
+    """Why a text box [x, y, w, h] (pixels or fractions) is cut off, or under the buttons of a vertical player."""
+    try:
+        x, y, bw, bh = (float(v) for v in box)
+    except (TypeError, ValueError):
+        return None  # the contrast check reports a box it cannot read
+    if max(x, y, bw, bh) > 1.5:
+        x, y, bw, bh = x / size[0], y / size[1], bw / size[0], bh / size[1]
+    if x < -0.005 or y < -0.005 or x + bw > 1.005 or y + bh > 1.005:
+        return "runs off the frame"
+    if shorts and reels and (y < 0.14 or y + bh > 0.65 or x < 0.06 or x + bw > 0.94):
+        return "is under the Reels controls (keep headlines out of the top 14%, bottom 35%, sides 6%)"
+    if shorts and not reels and (y < 0.10 or y + bh > 0.78 or x + bw > 0.88):
+        return "is where the vertical player puts its buttons and captions (keep headlines out of the top 10%, bottom 22%, right 12%)"
+    return None
+
+
 def look(w, scenes):
     style, bad = style_card(w)
     chars, b = characters(w)
@@ -1158,10 +1438,15 @@ def look(w, scenes):
         no, img = s.get("no"), prev.get(s.get("no"))
         if not img:
             continue
-        if choices_of(w).get("legacy") is not True:
-            size = video_size(img)
+        legacy = choices_of(w).get("legacy") is True
+        size = video_size(img)
+        if not legacy:
+            want = format_of(w)
             if not size or min(size) < MIN_SIDE:
                 bad.append(f"scene {no} preview is below 1080p (H6)")
+            elif want and tuple(size) != want[:2]:
+                bad.append(f"scene {no} preview is {size[0]}x{size[1]}, the brief says {want[0]}x{want[1]}")
+        tall = bool(size) and size[1] > size[0]
         if pal_ok:
             f = palette_frac(img, style["palette"])
             if f < PALETTE_MIN:
@@ -1171,6 +1456,10 @@ def look(w, scenes):
             if not box:
                 bad.append(f"scene {no} screen_text has no box [x,y,w,h]")
                 continue
+            if not legacy and size:
+                out_of = outside_frame(box, size, tall and bool(x.get("large")), "reel" in (brief_val(w, "platform") or "").lower())
+                if out_of:
+                    bad.append(f"scene {no} text {out_of}")
             r, why = text_contrast(img, box)
             need = CONTRAST_LARGE if x.get("large") else CONTRAST_MIN
             if r is None:
@@ -1178,17 +1467,22 @@ def look(w, scenes):
             elif r < need:
                 bad.append(f"scene {no} text contrast {r:.1f}:1, needs {need}:1")
         fstd = style.get("flat_std", 6) if style and isinstance(style.get("flat_std", 6), (int, float)) else 6
-        fr, box = flat_info(img, std=float(fstd))
+        fr, box = flat_info(img, grid="9x16" if tall and not legacy else "16x9", std=float(fstd))
         if fr >= 1 / 8:
             bad.append(f"scene {no} empty area {fr:.0%} at {box}")
     report("look", bad, f"style card, {len(chars)} characters, {len(prev)} previews (palette, text contrast, empty areas). Match to the style sample: by eye at the style proof")
 
 
-def sheet(video, outdir, every=2, cols=3, rows=3, width=480):
+def sheet(video, outdir, every=2, cols=3, rows=3, width=480, start=0.0, end=None):
     Path(outdir).mkdir(parents=True, exist_ok=True)
+    if not Path(video).is_file():
+        return out(False, "sheet", f"{video} not found")
+    for old in Path(outdir).glob("sheet_[0-9][0-9]*.png"):  # our own output: a shorter render must not leave old frames to be reviewed
+        old.unlink()
+    cut = ["-ss", str(start)] + (["-to", str(end)] if end else [])
     vf = f"fps=1/{every},scale={width}:-1,tile={cols}x{rows}"
-    run(["ffmpeg", "-y", "-hide_banner", "-i", str(video), "-vf", vf, str(Path(outdir) / "sheet_%02d.png")])
-    n = len(list(Path(outdir).glob("sheet_*.png")))
+    run(["ffmpeg", "-y", "-hide_banner", *cut, "-i", str(video), "-vf", vf, str(Path(outdir) / "sheet_%02d.png")])
+    n = len(list(Path(outdir).glob("sheet_[0-9][0-9]*.png")))
     out(n > 0, "sheet", f"{n} sheets in {outdir} ({cols}x{rows} frames each, one frame per {every}s)")
 
 
@@ -1201,7 +1495,7 @@ NODE_MIN = {"shorts": 20}  # Node major version an engine needs, when its docs n
 KEYS = {"google": ("GOOGLE_TTS_API_KEY",), "gemini": ("GOOGLE_TTS_API_KEY",), "eleven": ("ELEVENLABS_API_KEY",),
         "azure": ("AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION")}
 # A finished output older than one of these inputs was not rebuilt after a loop-back.
-STALE = {"sub": ["04_voice/durations.json"],
+STALE = {"script": ["01_news/facts.md"], "reading": ["02_script/script.md"], "sub": ["04_voice/durations.json"],
          "mix": ["04_voice/durations.json", "06_scene/scene_*.mp4", "07_sub/subs.srt", "07_sound/cues.json"],
          "qa": ["08_mix/final.mp4"], "publish": ["09_qa/qa_report.md"]}
 
@@ -1289,7 +1583,7 @@ def preflight(w):
 
 def stale_input(w, name):
     """The newest input that is newer than this stage's output, or None."""
-    output = {"sub": "07_sub/subs.srt", "mix": "08_mix/final.mp4", "qa": "09_qa/qa_report.md", "publish": "10_publish/publish.md"}.get(name)
+    output = {"script": "02_script/script.md", "reading": "03_reading/reading.md", "sub": "07_sub/subs.srt", "mix": "08_mix/final.mp4", "qa": "09_qa/qa_report.md", "publish": "10_publish/publish.md"}.get(name)
     if not output or not (w / output).exists():
         return None
     inputs = [p for pattern in STALE[name] for p in w.glob(pattern)]
@@ -1303,8 +1597,8 @@ def status(w):
     """List which stage outputs exist. Files are the truth, not manifest.json. Run the gates for pass/fail."""
     w = Path(w)
     rows = [("0", "brief", ["00_brief/brief.md", "00_brief/style.json", "00_brief/choices.json"]), ("1", "facts", ["01_news/facts.md"]),
-            ("2", "script", ["02_script/script.md"]), ("2b", "storyboard", ["02_script/storyboard.json"]),
-            ("3", "reading", ["03_reading/reading.md"]), ("4", "voice", "clips"),
+            ("2", "script", ["02_script/script.md"]), ("3", "reading", ["03_reading/reading.md"]), ("4", "voice", "clips"),
+            ("2b", "storyboard", ["02_script/storyboard.json"]),
             ("5", "map", None), ("6", "scene", "scenes"), ("7", "sub", ["07_sub/subs.srt"]),
             ("7b", "sound", ["07_sound/cues.json"]), ("8", "mix", ["08_mix/final.mp4"]),
             ("9", "qa", ["09_qa/qa_report.md"]), ("10", "publish", ["10_publish/publish.md"])]
@@ -1337,7 +1631,7 @@ def status(w):
         else:
             ok = all((w / f).exists() for f in need)
             if ok and name == "qa":
-                ok = not re.search(r"\bFAIL\b", (w / need[0]).read_text(encoding="utf-8-sig"))
+                ok = not has_fail((w / need[0]).read_text(encoding="utf-8-sig"))
             newer = stale_input(w, name) if name in STALE else None
             ok = ok and not newer
             print(f"{no:>3} {name:<10} {'done' if ok else 'todo'}" + (f" (stale: {newer} is newer, do this stage again)" if newer else ""))
@@ -1383,11 +1677,12 @@ def main(argv):
         need = CONTRAST_LARGE if "--large" in argv else CONTRAST_MIN
         out(r is not None and r >= need, "contrast", why if r is None else f"{r:.1f}:1 (needs {need}:1)")
     elif argv[1] == "sheet":
-        sheet(argv[2], argv[3], int(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)))
-        return 0
+        sheet(argv[2], argv[3], int(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)),
+              float(opt(argv, "--from", 0)), opt(argv, "--to", None))
+        return 0 if all(results) else 1
     else:
         w = Path(argv[1])
-        order = ["brief", "facts", "script", "board", "look", "reading", "voice", "scene", "sub", "sound", "mix", "approvals", "publish"]
+        order = ["brief", "facts", "script", "reading", "voice", "board", "look", "scene", "sub", "sound", "mix", "approvals", "publish"]
         alias = {"0": "brief", "1": "facts", "2": "script", "2b": "board", "3": "reading", "4": "voice", "6": "scene", "7": "sub", "7b": "sound", "8": "mix", "10": "publish"}
         want = [alias.get(x, x) for x in argv[2:]]
         unknown = [x for x in want if x not in order]
@@ -1447,9 +1742,9 @@ def main(argv):
                 elif st == "scene": scene(w, get("scenes"), get("dur"))
                 elif st == "sub": sub(w, get("scenes"), get("dur"))
                 elif st == "sound": sound(w, get("scenes"))
-                elif st == "mix": mix(w)
+                elif st == "mix": mix(w, get("scenes"))
                 elif st == "approvals": approvals(w)
-                elif st == "publish": publish(w)
+                elif st == "publish": publish(w, get("scenes"), get("dur"))
             except Exception as e:  # keep going, report once
                 out(False, st, f"error {type(e).__name__}: {e}")
     if not results:

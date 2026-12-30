@@ -4,7 +4,7 @@
 
 ### A Claude plugin that makes a video the same careful way, every time.
 
-**Facts → Script → Storyboard → Voice → Scenes → Subtitles → Sound → QA → Publish**<br>
+**Facts → Script → Voice → Storyboard → Scenes → Subtitles → Sound → QA → Publish**<br>
 Every stage has a pass/fail gate, and Claude never moves on until it passes.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
@@ -62,6 +62,30 @@ Run the VideoPipeline skill. Topic: our Q3 product launch. 60 seconds, 16:9, Eng
 
 **4. Get the video.** Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
 
+### Codex and Antigravity
+
+The same skill follows the open Agent Skills layout. Clone the repository, then copy it into place with one command (Python 3):
+
+```powershell
+git clone https://github.com/boomdmc/VideoPipeline
+```
+
+```powershell
+python VideoPipeline/install.py codex
+```
+
+```powershell
+python VideoPipeline/install.py antigravity
+```
+
+| Tool | Installed to | Start it |
+|---|---|---|
+| Codex | `~/.agents/skills/video-pipeline` | type `$video-pipeline`, or just ask for a video |
+| Antigravity | `~/.gemini/config/skills/video-pipeline` | type `/video-pipeline`, or just ask for a video |
+
+Add `--project <folder>` to install for one project only (`.agents/skills/`), and `--force` to update an older copy.
+The paths come from each tool's documentation. **Not yet run inside Codex or Antigravity.**
+
 > [!TIP]
 > Already have a video folder? Ask Claude to **recheck** it. It reruns every gate and names the earliest failing stage.
 
@@ -88,7 +112,7 @@ Built for marketing and communications teams, creators and agencies who need vid
 
 | 📝 Plan | 🎬 Make | ✅ Ship |
 |:---:|:---:|:---:|
-| **0** Brief<br>**1** Facts<br>**2** Script<br>**2b** Storyboard | **3** Reading<br>**4** Voice<br>**5** Map<br>**6** Scenes<br>**7** Subtitles<br>**7b** Sound | **8** Mix<br>**9** QA<br>**10** Publish |
+| **0** Brief<br>**1** Facts<br>**2** Script<br>**3** Reading<br>**4** Voice | **2b** Storyboard<br>**5** Map<br>**6** Scenes<br>**7** Subtitles<br>**7b** Sound | **8** Mix<br>**9** QA<br>**10** Publish |
 
 A failed check sends the work back to the stage that caused it, then forward again.
 
@@ -102,10 +126,10 @@ Claude works in `work/<slug>/`, one folder per stage, with a `manifest.json` tha
 |:---:|---|---|---|
 | 0 | **Brief** | `00_brief/brief.md`, `choices.json`, `style.json` | Topic, goal and KPI, audience, call to action, format, language, voice, sound, style, licence plan, approver and data class are recorded, and every choice came from you. |
 | 1 | **Facts** | `01_news/facts.md` | Each fact has an id, source and date. Key facts have two or more sources. A company claim with no public page needs an owner sign-off. |
-| 2 | **Script** | `02_script/script.md` | Every line cites fact ids and carries an emotion. Approval A if the brief names an approver. |
-| 2b | **Storyboard** | `02_script/storyboard.json`, `characters.json` | Every line is in exactly one scene. Every scene meets the detail minimums. |
+| 2 | **Script** | `02_script/script.md` | Every line cites fact ids and carries an emotion. You check the script and facts before any voice is made. Approval A if the brief names an approver. |
 | 3 | **Reading** | `03_reading/reading.md` | Thai: no digits or Latin letters. English: numbers as words. Chinese: no Latin letters. |
 | 4 | **Voice** | `line_NN.wav`, `voice_all.wav`, `durations.json` | One voice throughout, no clipping, no long silence, no cut-off word endings. |
+| 2b | **Storyboard** | `02_script/storyboard.json`, `characters.json` | Planned on the real voice length. Every line is in exactly one scene. Every scene meets the detail minimums. |
 | 5 | **Map** | `05_map/*.png` | Only places the script names, spelled as in the script. |
 | 6 | **Scenes** | `scene_NN.mp4`, `preview_NN.png` | Length matches the voice, 1080p or higher, palette, contrast and empty areas checked. You approve the style proof first. |
 | 7 | **Subtitles** | `07_sub/subs.srt` | At most 2 lines per cue, no overlap, timing matches the voice. |
@@ -169,6 +193,10 @@ The gate cannot tell whether a drawing looks like the style. That judgement stay
 
 Stage 9 reports each rule and publishing is blocked until all pass. Edit the file to set your own standard.
 
+- **Composition:** every scene names its shot, layout and light; depth in three planes, motivated light, a colour script ([`composition.md`](skills/VideoPipeline/references/composition.md)).
+- **Storytelling:** one question per video, a hook, turns and a payoff, shot sizes and camera moves with a reason ([`storytelling.md`](skills/VideoPipeline/references/storytelling.md)).
+- **Long and vertical:** long videos get chapters and a chapter 1 proof; vertical clips are composed again from a long video, never cropped ([`cutdown.md`](skills/VideoPipeline/references/cutdown.md)).
+
 </details>
 
 ---
@@ -221,6 +249,8 @@ Details: [`sound.md`](skills/VideoPipeline/references/sound.md).
 [`scripts/gate.py`](skills/VideoPipeline/scripts/gate.py) checks what a script can measure, so Claude does not have to read files or logs.
 
 For the storyboard it checks scene detail, the size and position of each scene's declared subject, and that a presenter beside the subject is small and has a stated reason (`host_reason`).
+
+It also checks subtitle timing and the final video's length, size and frame rate against the rendered scenes, and catches a clip or scene left behind by a changed line.
 
 ```powershell
 python skills/VideoPipeline/scripts/gate.py preflight work/my-video     # tools, packages, font and key
@@ -298,10 +328,12 @@ skills/VideoPipeline/
 │   ├── scene-rules.md    look.md          sound.md         formats.md
 │   ├── voice-choose.md   voice-phrasing.md   voxcpm2.md    language.md
 │   ├── house-standard.md build-method.md
+│   ├── storytelling.md   composition.md   cutdown.md   other-agents.md
 │   ├── engine-*.md       one playbook per engine
 │   └── styles-*.md       every style of one engine
 └── scripts/
     ├── gate.py                 the scripted gates
+    ├── cutdown.py              a vertical clip project from a long video
     └── win_binary_stdout.h     Windows fix for C++ frame output
 ```
 
