@@ -1,5 +1,5 @@
 {
   "name": "VideoPipeline",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Gated pipeline for news and marketing videos in English, Thai or Chinese: brief, facts, script, storyboard, voice, scenes, sound, mix, QA and publish, with a scripted pass/fail gate at each stage. Use to produce a video or audit its flow."
 }
