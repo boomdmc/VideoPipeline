@@ -8,4 +8,4 @@ A vertical clip is its own small project that reuses the long video's checked fa
    - Choose an engine that makes 9:16 (ask the user) if the long video's engine cannot.
    - The clip needs its own hook: if the first line assumes the earlier story, rewrite it, then redo reading and that voice clip.
    - 2b: compose each scene for 9:16 (`subject.box`, `frame`, `screen_text`; `composition.md`); `gate.py board` fails until every scene has its box and frame.
-   - Run stages 6-10 as usual, with the style proof and script proof recorded again, and a link back to the long video in the description.
+   - Run stages 6-10 as usual, with the style proof and script proof recorded again (3D: the H19 preview stop too), and a link back to the long video in the description.

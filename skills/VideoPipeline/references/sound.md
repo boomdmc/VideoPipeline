@@ -29,7 +29,7 @@ At 2b give each scene its music mood, ambience and the SFX its moving items make
 
 - **Music:** one bed per section, starting and ending on scene boundaries, with fade in and out. Long enough, or `loop`.
 - **Ambience:** one per scene where the place has a sound, felt rather than heard.
-- **SFX:** `scene` plus `at` (seconds from scene start), on the visible action, clear of the key word of a spoken line. A few well-placed effects beat constant noise.
+- **SFX:** `scene` plus `at` (seconds from scene start), on the visible action, clear of the key word of a spoken line. A few well-placed effects beat constant noise. 3D builds: H18 wins: one quiet cue per storyboard event; to clear a key word, move the event and its cue together.
 - **Licence:** every file has a `source` and a line in `licence.md` (file, source, terms). Credit lines go into the stage 10 description.
 
 `gate.py sound` checks coverage, timing, files and licence entries. Mood fit and balance are judged by ear.

@@ -731,6 +731,7 @@ def scene(w, scenes, dur):
             p = w / f"06_scene/scene_{sc['no']:02d}.mp4"
             if p.exists():
                 drawn = {k: sc.get(k) for k in ("lines", "hero", "subject", "host_box", "acting", "expression", "screen_text", "layers", "frame", "camera")}
+                drawn.update({k: sc[k] for k in ("gimmick", "location", "events") if k in sc})  # 3D builds; absent keys keep old records valid
                 now[f"{sc['no']:02d}"] = [digest(json.dumps(drawn, sort_keys=True, ensure_ascii=False)), output_of(p)]
         if now:
             for name in made_from(w / "06_scene/made_from.json", now):

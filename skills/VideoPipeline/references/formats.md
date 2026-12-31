@@ -11,6 +11,7 @@ Keep to these forms so the scripted gates can read the files. Run with both path
 | `02_script/storyboard.json` | See below. |
 | `00_brief/style.json`, `00_brief/characters.json`, `00_brief/character_sheet.png` | Style card, character sheet and its image. Fields in `references/look.md`. `characters.json` is needed only when a hero appears in two or more scenes. |
 | `manifest.json` (long videos) | Beside the other records: `"chapter_proof": {"answer": "go on", "who": "user", "when": "2026-12-30"}`, with `06_scene/chapter_proof.mp4` (1080p or more). |
+| `manifest.json` (3D builds) | `"preview_3d": {"answer": "go", "who": "user", "when": "2026-12-30 14:05"}`, with `06_scene/sample.mp4` (H19). |
 | `manifest.json` `script_proof` | `{"answer": "go on", "who": "user", "when": "2026-12-30"}`; record it again, with date and time (`2026-12-30 14:05`), when facts or script change. |
 | `04_voice/made_from.json`, `06_scene/made_from.json`, `00_brief/approved.json` | Written by `gate.py` to notice a clip, scene or approval left behind by a changed text. Do not edit. |
 | `storyboard.json` `frame` | Every scene: `{"shot": "wide", "angle": "eye", "layout": "...", "light": "..."}`; `shot` is wide, medium, close or detail, never three alike in a row unless `repeat_reason` says why. Meaning: `references/composition.md`. |
@@ -33,11 +34,13 @@ Keep to these forms so the scripted gates can read the files. Run with both path
   {"no": 1, "type": "wide", "hero": "who or what the shot is about", "lines": [1, 2],
    "visual": "camera and framing", "tone": "voice tone", "duration": 3.5, "sfx": "...",
    "acting": "leans in, points at the screen", "expression": "worried", "screen_text": [],
+   "camera": "start, move, end, reason", "gimmick": "what the object does for which words", "location": "where", "events": [{"at": 0.4, "what": "lid bursts open"}],
    "subject": {"what": "what the line is about", "box": [0.15, 0.25, 0.7, 0.4]}, "host_box": [0.05, 0.6, 0.2, 0.2], "host_reason": "opening", "subject_exception": "",
    "layers": {"far": ["item", "..."], "mid": ["..."], "near": ["..."], "fx": ["..."]}}
 ]}
 ```
 
+- 3D builds fill `camera`, `gimmick`, `location` and `events` in every scene (H12-H17, H19: `manifest.json` `preview_3d`). 2D builds leave them out.
 - `type`: `normal`, `wide` (establishing or wide) or `closeup`.
 - Minimums (far/mid/near/fx): normal 5/8/8/5, total 26; wide same layers, total 40; closeup 3/3/6/5. One entry per item, named specifically ("rusted shutter with graffiti", not "building"); scene code draws from this list.
 - Every script line number appears in exactly one scene.
