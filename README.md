@@ -320,6 +320,7 @@ skills/VideoPipeline/
     ├── cutdown.py              a vertical clip project from a long video
     ├── subs_ass.py             subtitle backing and size for clips up to 180 s
     ├── loudness.py             -14 LUFS with constant gain and a peak limiter
+    ├── collide.py              finds 3D props that pass into each other
     └── win_binary_stdout.h     Windows fix for C++ frame output
 ```
 

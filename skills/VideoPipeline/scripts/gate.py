@@ -834,6 +834,14 @@ def scene(w, scenes, dur):
                 if (fw, fh) != (int(m.group(1)), int(m.group(2))) or abs(fps - float(m.group(3))) > 0.05:
                     bad.append(f"scene {no} is {fw}x{fh}@{fps:g}, brief says {want}")
                     break
+    if choices_of(w).get("legacy") is not True and dur:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("collide", Path(__file__).with_name("collide.py"))
+        collide = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(collide)
+        hits = collide.check(w, scenes, dur)[0]
+        if hits:
+            bad.append("H27: " + "; ".join(hits[:6]) + (f" (and {len(hits) - 6} more: run collide.py)" if len(hits) > 6 else ""))
     report("scene", bad, f"{len(scenes)} scenes match voice length, one format")
 
 
