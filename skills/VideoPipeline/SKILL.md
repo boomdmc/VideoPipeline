@@ -121,6 +121,7 @@ Run `scripts/gate.py` first. Then view contact sheets, not single frames: `pytho
 - **Scenes:** counts come from `gate.py` (every scene); the sheets cover every scene for empty areas, crowding and changes since the approved previews.
 - **Licence** check done for images, music, voice; approvals recorded.
 - **House standard:** one line per rule in `qa_report.md`, `H1 PASS: evidence` (or `FAIL`, or `N/A` with the reason). A FAIL loops back like any other; `gate.py publish` needs every id.
+- **3D builds:** report every 3D rule (H12-H20, plus H3 and H8 where they apply) on its own line as PASS or FAIL (N/A only as the rule allows, with the reason). Any FAIL: do not deliver `final.mp4`; fix it and check again.
 
 ## Loop-back rule
 
