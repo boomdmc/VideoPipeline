@@ -39,7 +39,8 @@ At 2b give each scene its music mood, ambience and the SFX its moving items make
 - Duck music and ambience under speech. Starting point, adjust by ear:
 
   ```
-  ffmpeg -i voice.wav -i music.wav -filter_complex "[0]asplit=2[v1][v2];[1][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];[duck][v2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5[out]" -map "[out]" mix.wav
+  ffmpeg -i voice.wav -i music.wav -filter_complex "[0]asplit=2[v1][v2];[1][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];[duck][v2]amix=inputs=2:normalize=0[out]" -map "[out]" premix.wav
+  python scripts/loudness.py premix.wav mix.wav
   ```
 
 - **Levels are by loudness, not peak.** A short SFX can peak under the voice and still sound as loud, and it masks words. While speech plays (0.4 s RMS windows), SFX must sit at least 10 dB under the voice, and music and ambience at least 12 dB (aim about 14: tested by ear, 4 dB under was far too loud and 17 dB too quiet). Measure the music level, never leave it unmeasured.

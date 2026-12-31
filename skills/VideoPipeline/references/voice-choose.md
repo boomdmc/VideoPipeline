@@ -57,4 +57,6 @@ The command stores the key in plain text in the Windows user environment; set th
 | VoxCPM2 | Style note per line (`voxcpm2.md`) | Commas in reading text | Free, CPU. |
 | Other local or open-source | varies | **Yes** | Same as Microsoft Thai neural. |
 
+**Natural delivery (H21).** When a line's direction is a strong emotion (shock, urgency, shouting, whispering), add "natural speech, every tone pronounced clearly" to the style prompt, tag or style note; with pitch and rate controls keep the change moderate. For the opening line send one request that holds the line three times with a pause between, cut it into takes 1, 2 and 3, and use take 1 until the user picks. A provider that cannot do this in one request makes three calls; say so.
+
 ThonburianTTS is dropped unless the user asks again. Before the full run test one sentence for quality, names, numbers and tone. Check every voice's licence before publishing and add "narration made with AI" to the description.

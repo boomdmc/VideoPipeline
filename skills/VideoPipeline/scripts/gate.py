@@ -1762,7 +1762,7 @@ def main(argv):
         need = CONTRAST_LARGE if "--large" in argv else CONTRAST_MIN
         out(r is not None and r >= need, "contrast", why if r is None else f"{r:.1f}:1 (needs {need}:1)")
     elif argv[1] == "sheet":
-        sheet(argv[2], argv[3], int(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)),
+        sheet(argv[2], argv[3], float(opt(argv, "--every", 2)), int(opt(argv, "--cols", 3)), int(opt(argv, "--rows", 3)), int(opt(argv, "--width", 480)),
               float(opt(argv, "--from", 0)), opt(argv, "--to", None))
         return 0 if all(results) else 1
     else:
