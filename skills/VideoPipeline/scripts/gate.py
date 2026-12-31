@@ -36,6 +36,7 @@ CONTRAST_MIN, CONTRAST_LARGE = 4.5, 3.0  # WCAG ratios for normal and large text
 LANGS = {"th": "th", "thai": "th", "\u0e44\u0e17\u0e22": "th", "\u4e2d\u6587": "zh", "en": "en", "english": "en", "zh": "zh", "chinese": "zh", "mandarin": "zh"}
 SUB_MAX = {"th": 44, "en": 42, "zh": 18}  # subtitle display characters per line, by language
 SUB_MAX_TALL = {"th": 28, "en": 28, "zh": 15}  # the same on a frame taller than wide (9:16)
+SUB_MAX_TALL_SHORT = {"th": 25, "en": 28, "zh": 14}  # up to 180 s: what still fits at 56 px letters (H7)
 SCRIPT_CLASS = {"th": r"[\u0e00-\u0e7f]", "en": r"[A-Za-z]", "zh": r"[\u4e00-\u9fff]"}
 SFX_BELOW_VOICE_DB = 10.0  # while speech plays, SFX loudness (0.4 s RMS) must sit this far under the voice
 BED_BELOW_VOICE_DB = 12.0  # floor for music and ambience (aim about 14)
@@ -226,6 +227,13 @@ def chapters_of(w):
     return found
 
 
+def over_180(w):
+    try:
+        return float(brief_val(w, "runtime") or 0) > 180
+    except ValueError:
+        return False  # the brief gate reports an unreadable runtime
+
+
 def lang_of(w):
     """(code, problem). Reads 'language: th|en|zh' from 00_brief/brief.md; default th."""
     p = w / "00_brief/brief.md"
@@ -273,6 +281,22 @@ def choices_of(w):
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+CAPTIONS = ("burn", "sidecar", "none")  # in the picture, an SRT file only, or no subtitles at all
+
+
+def captions_of(w):
+    """What the user chose for subtitles; the style card wins, then choices.json, else burn."""
+    try:
+        v = json.loads((w / "00_brief/style.json").read_text(encoding="utf-8-sig")).get("captions")
+    except (OSError, ValueError, AttributeError):
+        v = None
+    if v is None:
+        c = choices_of(w).get("captions")
+        v = c.get("value") if isinstance(c, dict) else None
+    v = str(v or "").strip().lower()
+    return v if v in CAPTIONS else "burn"
 
 
 def house_text():
@@ -432,6 +456,62 @@ def frame_problems(scenes):
     return bad
 
 
+TEXT_ROLES = ("headline", "label", "pop", "sign")
+HEADLINE_SECONDS, POP_SECONDS, POP_MAX = 5.0, 2.0, 2
+
+
+def text_problems(w, scenes):
+    """H7 up to 180 s: headline and secondary label in the opening scene only, gone within 5 s; after it only
+    subtitles, with at most two pop words. "sign" is text drawn as part of the picture, never large."""
+    if over_180(w):
+        return []
+    try:
+        dur = json.loads((w / "04_voice/durations.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        dur = {}
+    bad, pops = [], 0
+    for i, s in enumerate(sorted(scenes, key=lambda x: x.get("no") if type(x.get("no")) is int else 0)):
+        no, st, seen = s.get("no"), s.get("screen_text") or [], []
+        length = sum(float(dur.get(f"{n:02d}", 0)) for n in s.get("lines", []) if type(n) is int)
+        for t in st if isinstance(st, list) else []:
+            role = str(t.get("role") or "").lower() if isinstance(t, dict) else ""
+            if role not in TEXT_ROLES:
+                bad.append(f"scene {no} screen_text needs role: {', '.join(TEXT_ROLES)} (H7)")
+                continue
+            if role == "sign":
+                if t.get("large"):
+                    bad.append(f"scene {no} a sign is text inside the picture, never large (H7)")
+                continue
+            if role == "pop":
+                pops += 1
+                if not i:
+                    bad.append(f"scene {no}: no pop word in the opening, it has the headline (H7)")
+                if t.get("reason") not in ("peak", "takeaway"):
+                    bad.append(f"scene {no} pop word needs reason: peak or takeaway (H7)")
+            elif i:
+                bad.append(f"scene {no} has a {role}: only the opening scene may (H7)")
+                continue
+            elif role in seen:
+                bad.append(f"scene {no} has two {role}s: one at most (H7)")
+            seen.append(role)
+            try:
+                at, hold = float(t["at"]), float(t["for"])
+            except (KeyError, TypeError, ValueError):
+                bad.append(f"scene {no} {role} needs at and for, in seconds (H7)")
+                continue
+            if not (at >= 0 and hold > 0):
+                bad.append(f"scene {no} {role} has a time that cannot be shown (at {at}, for {hold})")
+            elif role == "pop" and hold > POP_SECONDS:
+                bad.append(f"scene {no} pop word lasts {hold:g}s: about 1.5 s, {POP_SECONDS:g} at most (H7)")
+            elif role != "pop" and at + hold > HEADLINE_SECONDS + 0.001:
+                bad.append(f"scene {no} {role} is still up at {at + hold:g}s: gone by {HEADLINE_SECONDS:g}s (H7)")
+            elif length and at + hold > length + 0.05:
+                bad.append(f"scene {no} {role} runs past the end of the scene ({length:.1f}s) (H7)")
+    if pops > POP_MAX:
+        bad.append(f"{pops} pop words: at most {POP_MAX} in a clip (H7)")
+    return bad
+
+
 def scene_caps(w, scenes):
     """Long videos: scenes whose voice is over the cap, once durations.json exists."""
     f = w / "04_voice/durations.json"
@@ -496,7 +576,7 @@ def board(w, lines):
             bad.append(f"scene cites unknown line {n}")
     bad += scene_caps(w, scenes)
     if choices_of(w).get("legacy") is not True:
-        bad += frame_problems(scenes)
+        bad += frame_problems(scenes) + text_problems(w, scenes)
     report("board", bad, f"{len(scenes)} scenes meet detail minimums")
     return scenes
 
@@ -771,7 +851,7 @@ def sub(w, scenes=(), dur=None, maxchars=None):
     lang = lang_of(w)[0]
     legacy, fmt = choices_of(w).get("legacy") is True, format_of(w)
     tall = bool(fmt) and fmt[1] > fmt[0] and not legacy
-    maxchars = maxchars or (SUB_MAX_TALL if tall else SUB_MAX)[lang]
+    maxchars = maxchars or ((SUB_MAX_TALL_SHORT if captions_of(w) == "burn" and not over_180(w) else SUB_MAX_TALL) if tall else SUB_MAX)[lang]
     txt = (w / "07_sub/subs.srt").read_text(encoding="utf-8-sig")
     bad, prev_end, n, spans = [], 0.0, 0, []
     for blk in re.split(r"\n\s*\n", txt.strip()):
@@ -1140,7 +1220,7 @@ def publish(w, scenes=(), dur=None):
         size_bytes = len((heads.get("description") or "").strip().encode("utf-8"))
         if size_bytes > 5000:
             bad.append(f"description is {size_bytes} bytes (YouTube takes 5000; a Thai letter is 3)")
-    if not (pd / "subs.srt").exists():
+    if captions_of(w) != "none" and not (pd / "subs.srt").exists():
         bad.append("10_publish/subs.srt missing")
     urls = re.findall(r"https?://\S+", heads.get("description", ""))
     cited = "".join((w / f).read_text(encoding="utf-8-sig") for f in ("01_news/facts.md", "licence.md") if (w / f).exists())
@@ -1320,8 +1400,12 @@ def style_card(w):
     for k, ok in (("text_on_screen", TEXT_RULES), ("sample_assets", SAMPLE_ASSETS), ("asset_source", ASSET_SOURCES)):
         if s.get(k) not in ok:
             bad.append(f"style.json {k} must be one of {'/'.join(ok)}")
-    if s.get("captions", "burn") not in ("burn", "sidecar"):
-        bad.append("style.json captions must be burn or sidecar")
+    if s.get("captions", "burn") not in CAPTIONS:
+        bad.append("style.json captions must be burn, sidecar or none")
+    c = choices_of(w).get("captions")
+    said = str(c.get("value", "") if isinstance(c, dict) else "").strip().lower()
+    if said in CAPTIONS and s.get("captions", "burn") != said:
+        bad.append(f"style.json captions is '{s.get('captions', 'burn')}' but the user chose '{said}'")
     if "flat_std" in s and not isinstance(s["flat_std"], (int, float)):
         bad.append("style.json flat_std must be a number (default 6; use about 3 for fine paper grain)")
     if s.get("sample_assets") in ("generated", "mixed") and s.get("asset_source") == "code" and s.get("lower_quality_accepted") is not True:
@@ -1541,7 +1625,7 @@ def preflight(w):
     for name, pip in (("PIL", "Pillow"), ("numpy", "numpy")):
         if not module(name):
             missing.append(f"Python package {pip}")
-    if shutil.which("ffmpeg") and chosen("captions") != "sidecar" and not re.search(r"\sass\s", run(["ffmpeg", "-hide_banner", "-filters"])):
+    if shutil.which("ffmpeg") and chosen("captions") not in ("sidecar", "none") and not re.search(r"\sass\s", run(["ffmpeg", "-hide_banner", "-filters"])):
         missing.append("an ffmpeg build with libass (to burn subtitles)")
     if not engine:
         notes.append("engine not chosen yet, engine tools not checked")

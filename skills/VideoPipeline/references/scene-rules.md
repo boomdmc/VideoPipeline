@@ -79,9 +79,11 @@ Lay out each shape on its own; never crop or shrink one into the other. Starting
 
 | Frame | Keep text and faces out of | ASS preset (PlayRes = frame size) | Characters per line |
 |---|---|---|---|
-| 1920x1080, up to 180 s | outer 5% | Fontsize 54, MarginL/R 120, MarginV 60 | th 44, en 42, zh 18 |
+| 1920x1080, up to 180 s | outer 5% | 60 px, MarginL/R 120, MarginV 60 | th 44, en 42, zh 18 |
 | 1920x1080, over 180 s | outer 5% | Fontsize 44, MarginL/R 160, MarginV 50 | th 44, en 42, zh 18 |
-| 1080x1920 Instagram or Facebook Reels | top 14%, bottom 35%, sides 6% | Fontsize 56, MarginL/R 80, MarginV 690 | th 28, en 28, zh 15 |
-| 1080x1920 (Shorts, TikTok) | top 10%, bottom 22%, right 12% | Fontsize 56, MarginL 80, MarginR 140, MarginV 440 | th 28, en 28, zh 15 |
+| 1080x1920 Instagram or Facebook Reels | top 14%, bottom 35%, sides 6% | 60 px, MarginL/R 80, MarginV 690 | th 25, en 28, zh 14 (over 180 s: th 28, zh 15) |
+| 1080x1920 (Shorts, TikTok) | top 10%, bottom 22%, right 12% | 60 px, MarginL 80, MarginR 140, MarginV 440 | th 25, en 28, zh 14 (over 180 s: th 28, zh 15) |
 
 Thai has no spaces between words: break lines by hand (`\N` in ASS) at phrase ends. Larger sizes such as 4K scale these values.
+
+Up to 180 s the px sizes are letter sizes (H7: never under 56, scaled by the short side). `python scripts/subs_ass.py <work>` writes `07_sub/subs.ass` with these margins and the black backing; do not burn the SRT with another style.

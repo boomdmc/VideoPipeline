@@ -42,7 +42,7 @@ Run the VideoPipeline skill. Topic: our Q3 product launch. 60 seconds, 16:9, Eng
 | 2 | Script language, build engine, runtime |
 | 3 | Video format (only what that engine can make) and art family |
 | 4 | Style, voice, sound source, where the pictures come from |
-| 5 | Run mode, captions burned in or shipped as SRT |
+| 5 | Run mode, subtitles: burned in, a separate SRT file, or none |
 
 **4. Get the video.** Claude runs every stage to the end, stops only on a real problem, and hands you `final.mp4` with a report that lists what to spot-check.
 
@@ -318,6 +318,7 @@ skills/VideoPipeline/
 └── scripts/
     ├── gate.py                 the scripted gates
     ├── cutdown.py              a vertical clip project from a long video
+    ├── subs_ass.py             subtitle backing and size for clips up to 180 s
     └── win_binary_stdout.h     Windows fix for C++ frame output
 ```
 
