@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TARGET, CEILING, MAX_PEAK = -14.0, -1.5, -1.0  # LUFS, limiter ceiling in dB, true peak the gate accepts
+TARGET, CEILING, MAX_PEAK = -14.0, -2.0, -1.5  # LUFS, limiter ceiling in dB, true peak (AAC adds some; the gate wants under -1)
 
 
 def stop(why):
@@ -46,7 +46,7 @@ def main(argv):
         stop("the output must be a new file")
     before, _ = measure(src)
     gain, ceiling = TARGET - before, CEILING
-    for _ in range(5):
+    for _ in range(15):
         # 4x sample rate so the limiter sees the peaks between samples; level=false stops its own make-up gain
         ffmpeg("-i", src, "-vn", "-af", f"volume={gain:.2f}dB,aresample=192000,"
                f"alimiter=limit={10 ** (ceiling / 20):.4f}:attack=5:release=50:level=false,aresample=48000",
@@ -57,7 +57,7 @@ def main(argv):
             return 0
         gain += TARGET - after if abs(after - TARGET) > 0.5 else 0
         ceiling -= 0.5 if peak > MAX_PEAK else 0
-    stop(f"reached {after:.1f} LUFS, true peak {peak:.1f} dB: the peaks are too high for this level, lower the loudest effects and mix again")
+    stop(f"reached {after:.1f} LUFS, true peak {peak:.1f} dB: the peaks are too high for this level, lower the loudest peaks (voice or effects) and mix again")
 
 
 if __name__ == "__main__":

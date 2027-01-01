@@ -196,7 +196,7 @@ Stage 9 reports each rule and publishing is blocked until all pass. Edit the fil
 
 | Voice | Needs | Commercial use |
 |---|---|---|
-| **Google TTS** (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | ✅ As a paid Google Cloud service (confirm current terms) |
+| **Google Gemini TTS** (newest model, never Lite) | API key or Google Cloud credentials | ✅ As a paid Google Cloud service (confirm current terms) |
 | **ElevenLabs** | API key | 💳 Paid plans only |
 | **Microsoft Thai neural** (Niwat or Premwadee) | Azure AI Speech key, or the free edge-tts route | ⚠️ Only through Azure. edge-tts is for test or personal use |
 | **VoxCPM2** (local) | Nothing, runs on your PC | ✅ Apache-2.0. Label it AI-made, clone only a voice you may use |
@@ -274,7 +274,6 @@ File formats: [`formats.md`](skills/VideoPipeline/references/formats.md).
 - **Python 3.9+** with Pillow and numpy
 - **ffmpeg** and **ffprobe** (with libass to burn subtitles)
 - **Node.js** for the web-based engines, or **clang++** for cpp-3d-styles
-- A speech-to-text package to check the voice clips
 
 `gate.py preflight` lists what is missing before the long part of a run starts.
 

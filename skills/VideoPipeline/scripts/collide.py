@@ -70,7 +70,7 @@ def scene_check(w, no, length, contacts):
                         key = tuple(sorted((a, b)))
                         old = worst.get(key, [0, t, t])
                         worst[key] = [max(old[0], d), old[1], t]
-    except (OSError, ValueError, KeyError, TypeError) as e:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         return [f"scene {no}: cannot read {path.name} ({type(e).__name__}: {e})"], 0, [], []
     allowed = []
     for (a, b), (d, first, last) in sorted(worst.items(), key=lambda x: -x[1][0]):
@@ -84,17 +84,26 @@ def scene_check(w, no, length, contacts):
 
 
 def check(w, scenes, dur):
-    """(problems, report lines) for every 3D scene: one with a gimmick, or with exported boxes."""
+    """(problems, report lines) for every 3D scene: all of them with a 3D engine, else those with a gimmick or exported boxes."""
     try:
         contacts = load(w / "06_scene/contacts.json") if (w / "06_scene/contacts.json").is_file() else []
+        if not isinstance(contacts, list) or not all(isinstance(x, dict) and isinstance(x.get("max_depth", 0), (int, float)) for x in contacts):
+            raise ValueError("it must be a list of entries, max_depth a number or left out")
     except (OSError, ValueError) as e:
         return [f"06_scene/contacts.json unreadable ({e})"], []
     bad, lines = [], []
+    try:
+        engine = load(w / "00_brief/choices.json").get("engine")
+        engine = str(engine.get("value") if isinstance(engine, dict) else "").lower()
+    except (OSError, ValueError, AttributeError):
+        engine = ""
+    all_3d = "shorts" in engine or "cpp" in engine  # these engines make every scene in 3D
     for s in scenes:
         no = s.get("no")
-        if type(no) is not int or not (s.get("gimmick") or (w / f"06_scene/boxes_{no:02d}.json").is_file()):
+        if type(no) is not int or not (all_3d or s.get("gimmick") or (w / f"06_scene/boxes_{no:02d}.json").is_file()):
             continue
-        length = sum(float(dur.get(f"{n:02d}", 0)) for n in s.get("lines", []))
+        secs = {int(k): float(v) for k, v in dur.items() if str(k).isdigit()}  # gate.py passes int keys, the file has "01"
+        length = sum(secs.get(n, 0) for n in s.get("lines", []))
         b, n, allowed, skipped = scene_check(w, no, length, contacts)
         bad += b
         lines.append(f"scene {no}: {'FAIL' if b else 'PASS'}, {n} samples"

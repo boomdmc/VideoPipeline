@@ -26,7 +26,7 @@ def stop(why):
 
 def brief(work, key):
     text = (work / "00_brief/brief.md").read_text(encoding="utf-8-sig")
-    m = re.search(rf"(?mi)^\W*{key}\W*[:=|]\s*(.+)$", text)
+    m = re.search(rf"(?mi)^\W*{key}[^\w\n]*[:=|][^\S\n]*(\S.*)$", text)
     return m.group(1).strip().strip("*`_| ").rstrip(". ") if m else ""
 
 
@@ -95,8 +95,8 @@ def main(argv):
         from PIL import ImageFont
     except ImportError:
         stop("Pillow is needed (pip install pillow)")
-    runtime = brief(work, "runtime")
-    if runtime.replace(".", "", 1).isdigit() and float(runtime) > 180:
+    runtime = re.match(r"\d+(?:\.\d+)?", brief(work, "runtime"))  # "200" and "200 s" alike
+    if runtime and float(runtime.group()) > 180:
         stop("over 180 s keeps the preset in references/scene-rules.md ## Frames")
     card = work / "00_brief/style.json"
     captions = json.loads(card.read_text(encoding="utf-8-sig")).get("captions", "burn") if card.is_file() else "burn"

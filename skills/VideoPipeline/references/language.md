@@ -22,7 +22,7 @@ Show only providers that support the chosen language.
 |---|---|---|---|
 | Microsoft Thai neural (th-TH-NiwatNeural male, th-TH-PremwadeeNeural female) | Yes | No | No |
 | VoxCPM2 | Yes | Yes | Yes (README lists 30 languages incl. all three) |
-| Google TTS (Chirp 3 HD) | Confirm th-TH in the live list | Yes (en-US) | Confirm a Mandarin (cmn-CN) voice in the live list |
+| Google Gemini TTS (newest model, never Lite) | Yes (on the model page) | Yes | Confirm Mandarin in the live list |
 | ElevenLabs | Not confirmed: check the live language list | Yes | Yes (Multilingual v2) |
 
 Checked in December 2026; lists change, so open the provider's current list before offering an option marked "confirm".

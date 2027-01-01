@@ -47,7 +47,8 @@ Never store a key. Generated-art sample plus "code" fails the gate until the use
 
 - `parts`: one entry per part with its own whole-number `z`, back to front. Hero person or animal 30+ parts, any other character or hero object 15+.
 - Any hair or beard part says in `note` whether it sits **behind** or **in front of** the body (a hair mass drawn over the torso reads as a beard).
-- Heroes have 5+ expressions, each described by eye, brow and mouth shape. People have a `head_to_body` ratio. Outfit colours come from the style palette.
+- `kind`: `person`, `animal` or `object`.
+- Hero people and animals have 5+ `expressions` (names only, as scenes use them); describe each by eye, brow and mouth shape in `expression_notes`: `{"worried": "..."}`. People have a `head_to_body` ratio. Outfit colours come from the style palette.
 - Scene code draws every character from this one definition. Never redraw a character per scene.
 
 ## 4. Storyboard fields (stage 2b)
@@ -58,7 +59,7 @@ Each scene adds `acting` (pose and action), `expression` (one from the hero's sh
 
 1. Draw `character_sheet.png` and the busiest scene as `06_scene/preview_NN.png`.
 2. Run `gate.py look`. Fix every FAIL.
-3. Show the user three images: the style sample (its link), the proof scene, the character sheet. Stop and ask: go on, or change?
+3. Show the user three images: the style sample (its link), the proof scene, the character sheet. In a 2D build also send the opening line's voice clip. Stop and ask: go on, or change?
 4. Record the answer in `manifest.json`, then draw the other scenes.
 
 The stop is on by default. If the user switched it off at stage 0, skip the stop, still run step 2, and compare the proof with the sample yourself.

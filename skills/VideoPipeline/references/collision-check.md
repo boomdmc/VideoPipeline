@@ -1,6 +1,6 @@
 # Object collision check (H27, 3D builds)
 
-`python scripts/collide.py <work>` before the full render, and again after any change to a scene. `gate.py scene` repeats it for every scene that has a `gimmick` or a boxes file.
+`python scripts/collide.py <work>` before the full render, and again after any change to a scene. `gate.py scene` repeats it. With claude-shorts-skills or cpp-3d-styles every scene needs a boxes file (a scene with no props: empty `objects`); with other engines, every scene that has a `gimmick`.
 
 ## What the scene code exports
 

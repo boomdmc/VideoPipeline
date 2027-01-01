@@ -16,7 +16,7 @@ Keep to these forms so the scripted gates can read the files. Run with both path
 | `04_voice/made_from.json`, `06_scene/made_from.json`, `00_brief/approved.json` | Written by `gate.py` to notice a clip, scene or approval left behind by a changed text. Do not edit. |
 | `storyboard.json` `frame` | Every scene: `{"shot": "wide", "angle": "eye", "layout": "...", "light": "..."}`; `shot` is wide, medium, close or detail, never three alike in a row unless `repeat_reason` says why. Meaning: `references/composition.md`. |
 | `handoff.md` | Free text, only in split-session mode: user decisions given in chat that no file holds, open spot-checks, next stage. |
-| `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame. Previews, scenes, `final.mp4` and the thumbnail are 1080p or more (short side 1080). |
+| `06_scene/preview_NN.png` | One still per scene, same size as the delivered frame, taken while the scene's `screen_text` is showing. Previews, scenes, `final.mp4` and the thumbnail are 1080p or more (short side 1080). |
 | `03_reading/reading.md` | `NN: spoken text \| pause` per line, or `NN.P: phrase \| pause` per phrase. The pause is seconds of silence after it (like `0.6`). `#` lines and blank lines are ignored. Only the text before ` \| ` is checked, by the language rule in `references/language.md`. |
 | `04_voice/durations.json` | Seconds per line: `{"01": 2.0, "02": 1.5}`. Clips are `line_NN.wav`; `voice_all.wav` is all of them joined in order. |
 | `06_scene/scene_NN.mp4` | One per storyboard scene, numbered by scene `no` (whole numbers, each used once). The picture must keep moving: a still of 2 s or more fails. |
@@ -25,7 +25,6 @@ Keep to these forms so the scripted gates can read the files. Run with both path
 | `07_sub/subs.srt` | Standard SRT. Max 2 lines per cue; display chars per line: th 44 (Thai vowel and tone marks not counted), en 42, zh 18 (taller than wide: see SKILL.md stage 7). Every line has a cue while it is spoken, and no cue runs past the voice. |
 | `08_mix/final.mp4` | Loudness -14 LUFS (+-1), true peak under -1 dB. |
 | `08_mix/stems/voice.wav`, `sfx.wav`, `music.wav`, `ambience.wav` | Pre-master stems, written after ducking, at the mix's gains (voice and sfx required), each as long as `final.mp4` (pad with silence). While speech plays, SFX loudness must be 10 dB or more under the voice, music and ambience 12 dB or more (0.4 s RMS windows). |
-| `04_voice/asr.json` | `{"01": "transcript of line_01", ...}` from an ASR pass over every clip, any voice. `gate.py voice` checks extra or missing words at line ends. ASR model: Thai `biodatlab/whisper-th-small-combined`; English and Chinese any Whisper (`faster-whisper` or `openai-whisper`, model `small`). If none can be installed, write `{"_skipped": "reason"}`: the gate then passes the ASR part, and the final report must say line ends were not machine-checked. A line the check gets wrong (a name the ASR spells differently) may be listed in `"_confirmed": ["03"]`, only after the user has listened to it and accepted it. |
 
 ## storyboard.json
 
@@ -34,17 +33,19 @@ Keep to these forms so the scripted gates can read the files. Run with both path
   {"no": 1, "type": "wide", "hero": "who or what the shot is about", "lines": [1, 2],
    "visual": "camera and framing", "tone": "voice tone", "duration": 3.5, "sfx": "...",
    "acting": "leans in, points at the screen", "expression": "worried", "screen_text": [],
-   "camera": "start, move, end, reason", "gimmick": "what the object does for which words", "location": "where", "events": [{"at": 0.4, "what": "lid bursts open"}],
+   "camera": "start, move, end, reason", "beat": "hook",
+   "frame": {"shot": "wide", "angle": "eye", "layout": "subject on the left third", "light": "low sun from the left"},
+   "gimmick": "what the object does for which words", "location": "where", "events": [{"at": 0.4, "what": "lid bursts open"}],
    "subject": {"what": "what the line is about", "box": [0.15, 0.25, 0.7, 0.4]}, "host_box": [0.05, 0.6, 0.2, 0.2], "host_reason": "opening", "subject_exception": "",
    "layers": {"far": ["item", "..."], "mid": ["..."], "near": ["..."], "fx": ["..."]}}
 ]}
 ```
 
-- 3D builds fill `camera`, `gimmick`, `location` and `events` in every scene (H12-H17, H19: `manifest.json` `preview_3d`). 2D builds leave them out.
+- Every build writes `camera`, `beat` (`storytelling.md`) and `frame` (`composition.md`) in every scene. 3D builds also fill `gimmick`, `location` and `events` in every scene (H12-H17, H19: `manifest.json` `preview_3d`); 2D builds leave those three out.
 - `type`: `normal`, `wide` (establishing or wide) or `closeup`.
 - Minimums (far/mid/near/fx): normal 5/8/8/5, total 26; wide same layers, total 40; closeup 3/3/6/5. One entry per item, named specifically ("rusted shutter with graffiti", not "building"); scene code draws from this list.
 - Every script line number appears in exactly one scene.
-- `subject` is required in every scene. Boxes are fractions of the frame (0 to 1). For a comparison, process or group, one box around all of it. For a text card, chart, map or screen recording, that card, chart, map or screen is the subject.
+- `subject` is required in every scene. Boxes are fractions of the frame (0 to 1). For a comparison, process or group, one box around all of it. For a text card, chart, map or screen recording, that card, chart, map or screen is the subject. Limits: box area at least 0.2 of the frame (0.15 when wider than tall, 0.08 in a `wide` scene); its centre at x 0.25-0.75 and y 0.25-0.7; a `host_box` at most half the subject's area.
 - `host_box` is required when a presenter, narrator, host or recurring character is on screen and is not the subject.
 - `host_reason` is required in every scene with a `host_box`: `opening`, `summary`, `teaching`, `about_host` or `presenter_format` (H2).
 - `"subject_exception": "reason"` is optional: why this scene keeps its subject small or off centre on purpose (reveal, scale shot, style composition). It is listed in `qa_report.md`.

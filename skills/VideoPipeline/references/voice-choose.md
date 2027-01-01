@@ -10,7 +10,7 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 
 | Option | Needs | Commercial use |
 |--------|-------|----------------|
-| Google TTS (Chirp 3 HD or Gemini TTS) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service. Confirm current terms (not checked in detail). Confirm th-TH in the live voice list. |
+| Google Gemini TTS (newest model, never Lite) | API key or Google Cloud credentials | Yes, as a paid Google Cloud service. Confirm current terms (not checked in detail). Confirm th-TH in the live voice list. |
 | ElevenLabs | API key | **Paid plans only.** The free plan has no commercial licence, and published free-plan audio must credit "elevenlabs.io" in the title. |
 | Microsoft Thai neural (Niwat or Premwadee; the label never names a gender) | Voice and route from step 2 | **Only through Azure AI Speech.** The free edge-tts route has no official commercial terms: test or personal use only. |
 | VoxCPM2 (local) | Nothing: no key, runs on your PC (slow on CPU) | **Yes.** Apache-2.0. Label the narration as AI-made. Clone only a voice you have the right to use. |
@@ -26,6 +26,7 @@ Use a choice dialog, not free text. Every option shows what it needs and whether
 
 ## Gemini TTS (Google TTS with emotion)
 
+- **Model (H21):** the newest Gemini TTS that is not Lite: `gemini-3.8-flash-tts` when this was written (January 2027). Check the API's model list first and take a newer non-Lite one if there is one. Never a `lite` model. Record it in `brief.md` as `voice model: <id>`.
 - Send the line as the text and the emotion in `speech_metadata.style` on the same part. An instruction written into the text gets read aloud (a 3 s line came out 14 s).
 - An AI Studio key works with the Gemini TTS models, not with Cloud Text-to-Speech (HTTP 401).
 - Compare each clip's length with the line's expected length; far longer means an instruction was spoken.
@@ -52,11 +53,11 @@ The command stores the key in plain text in the Windows user environment; set th
 | Provider | Tone control | Hand phrase splitting | Notes |
 |----------|--------------|-----------------------|-------|
 | ElevenLabs | Emotion tag per line from the script; strongest emotion | No | |
-| Google TTS | Style prompt per line (use Gemini TTS for emotion) | No | Cheaper, good for news. |
+| Google Gemini TTS | Style note per line (`speech_metadata.style`) | No | Newest non-Lite model only. |
 | Microsoft Thai neural | Rate, pitch and volume per line (SSML prosody, or edge-tts flags) | **Yes** | edge-tts takes no custom SSML. Narrower emotional range: say so in the report. |
 | VoxCPM2 | Style note per line (`voxcpm2.md`) | Commas in reading text | Free, CPU. |
 | Other local or open-source | varies | **Yes** | Same as Microsoft Thai neural. |
 
-**Natural delivery (H21).** When a line's direction is a strong emotion (shock, urgency, shouting, whispering), add "natural speech, every tone pronounced clearly" to the style prompt, tag or style note; with pitch and rate controls keep the change moderate. For the opening line send one request that holds the line three times with a pause between, cut it into takes 1, 2 and 3, and use take 1 until the user picks. A provider that cannot do this in one request makes three calls; say so.
+**Natural delivery (H21).** Direct every line as talk to a friend: the script's emotion, relaxed pace, clear pronunciation. Use the style note, tag or pitch and rate controls, and keep the change moderate for shock, urgency, shouting or whispering. One take per line; no speech recognition.
 
-ThonburianTTS is dropped unless the user asks again. Before the full run test one sentence for quality, names, numbers and tone. Check every voice's licence before publishing and add "narration made with AI" to the description.
+ThonburianTTS is dropped unless the user asks again. Before the full run render one test sentence for the user to hear. Check every voice's licence before publishing and add "narration made with AI" to the description.

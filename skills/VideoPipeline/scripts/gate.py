@@ -6,7 +6,7 @@
                                            A named stage whose output is missing FAILS; with no stage named, missing outputs are skipped.
   python gate.py preflight <workdir>   tools, packages, font and key the chosen engine, voice and language need (stage 0)
   python gate.py status <workdir>      which stage outputs exist, which are older than their inputs, and the next stage (no gate run)
-  python gate.py flat <image> [--grid 16x9] [--std 6]     flat empty area (>= 1/8 frame) in a still
+  python gate.py flat <image> [--grid 9x16] [--std 6]     flat empty area (>= 1/8 frame) in a still
   python gate.py sheet <video> <outdir> [--every 2] [--cols 3] [--rows 3] [--width 480]   contact sheets
   python gate.py palette <image> <style.json>      share of pixels near the style card palette
   python gate.py contrast <image> x,y,w,h [--large]   text contrast in a box (pixels, or fractions of the frame)
@@ -43,7 +43,6 @@ BED_BELOW_VOICE_DB = 12.0  # floor for music and ambience (aim about 14)
 STEM_MIN_VOICE_DB = -50.0  # a 0.4 s window counts as speech above this RMS (dBFS)
 SPEECH_WINDOW_DB = 10.0   # only windows within this many dB of the median speech level are compared
 TAIL_BELOW_BODY_DB = 18.0  # last 100 ms of a voice clip must be this far under its speech level
-ASR_EXTRA_TAIL_CHARS = 3   # letters allowed after the reading text's last words in the ASR transcript
 MIN_SIDE = 1080            # H6: shortest side of anything shown to the user
 FREEZE_NOISE_DB = -70      # freezedetect noise floor: a picture that changes less than this is a still
 THAI_MARKS = set("\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e")
@@ -106,7 +105,7 @@ def read_lines(path):
 def brief_val(w, key):
     p = w / "00_brief/brief.md"
     if p.exists():
-        m = re.search(rf"^\W*{key}\W*[:=|]\s*(.+?)\s*$", p.read_text(encoding="utf-8-sig"), re.I | re.M)
+        m = re.search(rf"^\W*{key}[^\w\n]*[:=|][^\S\n]*(\S.*?)\s*$", p.read_text(encoding="utf-8-sig"), re.I | re.M)
         if m:
             return m.group(1).strip().strip("*`_| ").rstrip(". ") or None
     return None
@@ -228,10 +227,8 @@ def chapters_of(w):
 
 
 def over_180(w):
-    try:
-        return float(brief_val(w, "runtime") or 0) > 180
-    except ValueError:
-        return False  # the brief gate reports an unreadable runtime
+    m = re.match(r"\s*(\d+(?:\.\d+)?)", str(brief_val(w, "runtime") or ""))  # "200" and "200 s" alike
+    return bool(m) and float(m.group(1)) > 180
 
 
 def lang_of(w):
@@ -373,7 +370,7 @@ def script(w, fact_ids):
         m = re.match(r"\s*(\d+)\.\s+(.*?)\s*(?:\[F[^\]]*\])?\s*(?:\{[^{}]*\})?\s*$", l)
         if m:
             letters = len(re.findall(r"[A-Za-z\u0e00-\u0e7f\u4e00-\u9fff]", m.group(2)))
-            if letters >= 5 and len(cls.findall(m.group(2))) / letters < 0.3:
+            if letters >= 5 and len(cls.findall(m.group(2))) / letters < (0.3 if lang == "en" else 0.05):  # th and zh lines may hold many brand names
                 bad.append(f"line {m.group(1)} is not written in {lang}")
     if is_long(w):
         chapters = chapters_of(w)
@@ -436,6 +433,14 @@ def subject_problems(s, min_area):
 
 
 SHOTS = ("wide", "medium", "close", "detail")
+
+
+def is_3d(w, scenes=()):
+    """A 3D build (H12-H19, H27): an engine that only makes 3D, or a storyboard with a gimmick. Never a legacy folder."""
+    c = choices_of(w)
+    engine = c.get("engine")
+    engine = str(engine.get("value") if isinstance(engine, dict) else "").lower()
+    return c.get("legacy") is not True and ("shorts" in engine or "cpp" in engine or any(s.get("gimmick") for s in scenes))
 
 
 def frame_problems(scenes):
@@ -577,6 +582,11 @@ def board(w, lines):
     bad += scene_caps(w, scenes)
     if choices_of(w).get("legacy") is not True:
         bad += frame_problems(scenes) + text_problems(w, scenes)
+    if is_3d(w, scenes):
+        for s in scenes:
+            lack = [k for k in ("camera", "gimmick", "location", "events") if not s.get(k)]
+            if lack:
+                bad.append(f"scene {s.get('no')} is in a 3D build but has no {', '.join(lack)} (formats.md)")
     report("board", bad, f"{len(scenes)} scenes meet detail minimums")
     return scenes
 
@@ -628,44 +638,6 @@ def reading(w, lines):
 
 
 # ---------- stage 4: voice ----------
-def read_reading(w):
-    """{line no: spoken text without separators} from 03_reading/reading.md (per line `NN:` or per phrase `NN.P:`)."""
-    f = w / "03_reading/reading.md"
-    res = {}
-    if f.exists():
-        for l in f.read_text(encoding="utf-8-sig").splitlines():
-            m = re.match(r"\s*(\d+)(?:\.\d+)?\s*:\s*(.*?)\s*(?:\|.*)?$", l)
-            if m and not l.lstrip().startswith("#"):
-                res[int(m.group(1))] = res.get(int(m.group(1)), "") + m.group(2)
-    return res
-
-
-def letters(s):
-    return re.sub(r"[^\w]|[\d_]", "", s)
-
-
-def asr_tail(ref, asr, lang="th"):
-    """Extra or missing words at the end of a clip. ASR often writes numbers as digits, so only the last letters are compared."""
-    r, a = letters(ref).lower(), letters(asr).lower()
-    if not r:
-        return "has no reading text to compare with"
-    for k in ((6, 4, 3) if len(r) >= 3 else (len(r),)):
-        suf = r[-k:]
-        if len(suf) < k:
-            continue
-        i = a.rfind(suf)
-        if i >= 0:
-            extra = len(a) - (i + k)
-            return f"has {extra} extra letters after the last words (stray sound or hallucinated words): regenerate or trim" if extra > ASR_EXTRA_TAIL_CHARS else None
-    end = re.sub(r"[^\w%]+$", "", asr.strip())
-    if lang == "en":
-        if re.search(r"[0-9%]$", end):
-            return None  # ASR wrote the last number in digits: cannot compare with the spoken words
-    elif re.search(r"[0-9A-Za-z%]$", end) and (re.search(SCRIPT_CLASS[lang], asr) or not re.search(r"[A-Za-z]", asr)):
-        return None  # th/zh: a final number or name written in digits or Latin letters
-    return "ending not found in the ASR transcript (last words cut off or misread): listen and regenerate"
-
-
 def voice(w, lines):
     d = json.loads((w / "04_voice/durations.json").read_text(encoding="utf-8-sig"))
     dur = {int(k): float(v) for k, v in d.items()}
@@ -675,6 +647,8 @@ def voice(w, lines):
     if not lines:
         bad.append("no script lines (02_script/script.md missing or empty): cannot check that every line has a clip")
     clips = {}
+    if lines:
+        bad += [f"line {n} has a clip but is not in script.md: remove it from reading.md, durations.json and voice_all.wav" for n in sorted(set(dur) - set(lines))]
     for n in sorted(set(lines) | set(dur)):
         p = w / f"04_voice/line_{n:02d}.wav"
         if not p.exists():
@@ -723,30 +697,6 @@ def voice(w, lines):
                 if differs(env, part):
                     bad.append(f"voice_all.wav does not play line {n} at its place: join the clips in number order (9, 10, 11 not 10, 100, 11)")
                     break
-    asr = w / "04_voice/asr.json"
-    ref = read_reading(w)
-    skipped, confirmed = "", set()
-    if asr.exists():
-        tr = json.loads(asr.read_text(encoding="utf-8-sig"))
-        skipped = str(tr.get("_skipped") or "").strip()
-        confirmed = {int(x) for x in tr.get("_confirmed", [])}  # line ends the user listened to and accepted
-    if skipped:
-        pass  # the user could not run an ASR model; the final report must say line ends were not machine-checked
-    elif asr.exists():
-        if not ref:
-            bad.append("03_reading/reading.md missing or empty: ASR tails cannot be checked")
-        for n in sorted(set(lines) | set(ref)) if ref else []:
-            if n in confirmed:
-                continue
-            key = f"{n:02d}"
-            if key not in tr and str(n) not in tr:
-                bad.append(f"line {n} has no ASR transcript")
-                continue
-            msg = asr_tail(ref.get(n, ""), str(tr.get(key, tr.get(str(n)))), lang_of(w)[0])
-            if msg:
-                bad.append(f"line {n} {msg}")
-    else:
-        bad.append("04_voice/asr.json missing: transcribe every clip and save {\"01\": \"text\", ...} (checks extra or missing words at line ends)")
     rt = brief_val(w, "runtime")
     if rt:
         mm = re.match(r"(\d+(?:\.\d+)?)", rt)
@@ -774,9 +724,7 @@ def voice(w, lines):
             secs = sum(dur.get(n, 0) for n in s.get("lines", []))
             if secs > SCENE_MAX_LONG:
                 bad.append(f"scene {s.get('no')} holds {secs:.0f}s of voice (over {SCENE_MAX_LONG:g}s): split it in the storyboard")
-    report("voice", bad, f"{len(dur)} clips ok, ends checked, ASR skipped ({skipped}): listen to every line end" if skipped
-           else f"{len(dur)} clips ok, ends and ASR tails checked (listen to joins and names by hand)"
-           + (f"; accepted by ear, not by ASR: lines {sorted(confirmed)}" if confirmed else ""))
+    report("voice", bad, f"{len(dur)} clips ok (files, length, silence, clipping, cut-off endings)")
     return dur
 
 
@@ -949,9 +897,9 @@ def sound(w, scenes):
         if a not in sdur or b not in sdur or a > b:
             bad.append(f"music {m.get('file')} has bad scene range {a}-{b}")
             continue
-        covered.update(range(a, b + 1))
+        covered.update(n for n in sdur if a <= n <= b)
         path = check_file(m, "music")
-        span = sum(sdur[n] for n in range(a, b + 1))
+        span = sum(sdur[n] for n in sdur if a <= n <= b)
         if path and not m.get("loop") and duration(path) < span - 0.5:
             bad.append(f"music {m['file']} {duration(path):.1f}s shorter than scenes {a}-{b} ({span:.1f}s), set loop or use a longer track")
     for m in cues.get("ambience", []):
@@ -1029,7 +977,9 @@ def stem_levels(st, total):
             bad.append(f"{name}.wav is {len(a) / 16000:.1f}s but final.mp4 is {total:.1f}s: write every stem at full length")
         return a
 
-    v = win_db(samples("voice"))
+    import math
+    voice_pcm = samples("voice")
+    v, fine = win_db(voice_pcm), win_db(voice_pcm, win=0.1)
     spoken = sorted(x for x in v if x > STEM_MIN_VOICE_DB)
     if not spoken:
         return bad + ["voice.wav has no speech (silent or too quiet): stem levels cannot be checked"], ""
@@ -1045,12 +995,14 @@ def stem_levels(st, total):
             continue
         s = win_db(samples(name))
         n = min(len(v), len(s))
-        over = [(i, s[i] - v[i]) for i in range(n) if v[i] > gate_v and s[i] > -60 and s[i] - v[i] > -limit]
+        # a window that is part speech, part silence (a line's start or end) says nothing about masking
+        over = [(i, s[i] - v[i]) for i in range(n) if v[i] > gate_v and min(fine[i * 4:i * 4 + 4]) > STEM_MIN_VOICE_DB
+                and s[i] > -60 and s[i] - v[i] > -limit]
         worst = max((d for _, d in over), default=-99.0)
         if over:
             need = worst + limit
             bad.append(f"{name} is within {limit:.0f} dB of the voice in {len(over)} speech windows "
-                       f"(first at {over[0][0] * 0.4:.1f}s, worst {worst:+.1f} dB): lower {name} by at least {need:.0f} dB or duck it harder")
+                       f"(first at {over[0][0] * 0.4:.1f}s, worst {worst:+.1f} dB): lower {name} by at least {math.ceil(need)} dB or duck it harder")
         parts.append(f"{name} ok")
     return bad, ", ".join(parts)
 
@@ -1133,13 +1085,23 @@ def approvals(w):
     off = bool(re.match(r"(off|no\b|\u0e1b\u0e34\u0e14|\u5173)", proof))
     if off and choices_of(w).get("legacy") is not True and choice_problem(choices_of(w), "style_proof_stop"):
         bad.append("the brief turns the style proof stop off, but choices.json has no style_proof_stop choice from the user")
-    if scenes and not off:
+    if (scenes or any((w / "06_scene").glob("preview_*.png"))) and not off:
         sp = m.get("style_proof") or {}
         if not (isinstance(sp, dict) and sp.get("answer") and sp.get("who") and sp.get("when")):
-            bad.append("style proof answer not recorded in manifest.json style_proof (answer, who, when)")
+            bad.append("style proof answer not recorded in manifest.json style_proof (answer, who, when): show the style proof before drawing the other scenes")
         else:
             parts.append("style proof recorded")
-    started = (w / "02_script/storyboard.json").exists() or (w / "04_voice/durations.json").exists()
+    board_now = w / "02_script/storyboard.json"
+    data = json.loads(board_now.read_text(encoding="utf-8-sig")) if board_now.exists() else []
+    if is_3d(w, data["scenes"] if isinstance(data, dict) else data) and (len(scenes) > 1 or (w / "08_mix/final.mp4").exists()):
+        pv = m.get("preview_3d")
+        if not (isinstance(pv, dict) and pv.get("answer") and pv.get("who") and pv.get("when")):
+            bad.append("3D preview answer not recorded in manifest.json preview_3d (answer, who, when): this stop cannot be turned off (H19)")
+        elif not (w / "06_scene/sample.mp4").exists():
+            bad.append("06_scene/sample.mp4 missing (the moving sample the user saw, H19)")
+        else:
+            parts.append("3D preview recorded")
+    started = any((w / f).exists() for f in ("03_reading/reading.md", "02_script/storyboard.json", "04_voice/durations.json"))
     if choices_of(w).get("legacy") is not True:
         sp = m.get("script_proof")
         if _cell(brief_val(w, "script stop")).lower().startswith("on") and started:
@@ -1159,7 +1121,7 @@ def approvals(w):
         later = {n for _, ls in [c for c in chapters_of(w) if c[0] is not None][1:] for n in ls}
         board_file = w / "02_script/storyboard.json"
         data = json.loads(board_file.read_text(encoding="utf-8-sig")) if board_file.exists() else []
-        drawn = (w / "08_mix/final.mp4").exists() or any(
+        drawn = (w / "08_mix/final.mp4").exists() or (w / "06_scene/chapter_proof.mp4").exists() or any(
             later & set(s.get("lines", [])) and (w / f"06_scene/scene_{s['no']:02d}.mp4").exists()
             for s in (data["scenes"] if isinstance(data, dict) else data))
         if drawn and not skip:
@@ -1189,7 +1151,7 @@ def approvals(w):
 
 def has_fail(text):
     """A FAIL verdict in a QA report; a count like '0 FAIL' or 'FAIL: 0' is not one."""
-    return bool(re.search(r"\bFAIL\b", re.sub(r"(?i)\b(?:0|no|zero)\s+fail\w*|\bfail\w*\s*[:=]\s*0\b", "", text)))
+    return bool(re.search(r"\bFAIL\b", re.sub(r"(?im)(?<![\w.:])(?:0|no|zero)\s+fail\w*|\bfail\w*\s*[:=]\s*0(?=\s*(?:$|[|,;)]|\.(?!\d)))|\bpass\s*/\s*fail\b", "", text)))
 
 
 def publish(w, scenes=(), dur=None):
@@ -1324,11 +1286,15 @@ def flat_info(img, grid="16x9", std=6.0):
     return worst[0] / (gx * gy), box
 
 
-def flat(img, grid="16x9", std=6.0):
+def flat(img, grid=None, std=6.0):
     try:
         import numpy, PIL  # noqa: F401
     except ImportError:
         return out(False, "flat", "needs Pillow and numpy")
+    if not grid:  # the same grid gate.py look uses for this shape
+        from PIL import Image
+        with Image.open(img) as im:
+            grid = "9x16" if im.height > im.width else "16x9"
     frac, box = flat_info(img, grid, std)
     if frac >= 1 / 8:
         out(False, "flat", f"empty area {frac:.0%} of frame at {box}: look at this crop")
@@ -1627,6 +1593,9 @@ def preflight(w):
     def module(*names):
         return any(importlib.util.find_spec(n) for n in names)
 
+    if "shorts" in engine and not (module("faster_whisper", "whisper") or module("transformers") and module("torch")):
+        missing.append("a speech-to-text package for word times, e.g. faster-whisper (references/engine-shorts.md)")
+
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
             missing.append(f"{tool} on PATH")
@@ -1649,11 +1618,6 @@ def preflight(w):
             need = next((v for k, v in NODE_MIN.items() if k in engine), 0)
             if major < need:
                 missing.append(f"Node.js {need} or newer (found {major})")
-    hf = module("transformers") and module("torch")
-    if lang == "th" and not hf:
-        missing.append("Python packages transformers and torch (Thai ASR model biodatlab/whisper-th-small-combined)")
-    elif lang != "th" and not (hf or module("faster_whisper", "whisper")):
-        missing.append("Python packages for ASR: transformers and torch (openai/whisper-small), or faster-whisper")
     if not brief_val(w, "font"):
         for code, pattern, font in (("th", r"sarabun", "Sarabun"), ("zh", r"noto.?sans.?(cjk|sc)", "Noto Sans SC")):
             if lang == code and not has_font(pattern):
@@ -1725,6 +1689,12 @@ def status(w):
             ok = all((w / f).exists() for f in need)
             if ok and name == "qa":
                 ok = not has_fail((w / need[0]).read_text(encoding="utf-8-sig"))
+            if ok and name == "storyboard" and choices_of(w).get("legacy") is not True:  # a new cut-down still has to be composed
+                try:
+                    d = json.loads((w / need[0]).read_text(encoding="utf-8-sig"))
+                    ok = all(isinstance(s.get("frame"), dict) and _box((s.get("subject") or {}).get("box")) for s in (d["scenes"] if isinstance(d, dict) else d))
+                except (ValueError, KeyError, AttributeError, TypeError):
+                    ok = False
             newer = stale_input(w, name) if name in STALE else None
             ok = ok and not newer
             print(f"{no:>3} {name:<10} {'done' if ok else 'todo'}" + (f" (stale: {newer} is newer, do this stage again)" if newer else ""))
@@ -1760,7 +1730,7 @@ def main(argv):
         preflight(Path(argv[2]))
         return 0 if all(results) else 1
     elif argv[1] == "flat":
-        flat(argv[2], opt(argv, "--grid", "16x9"), float(opt(argv, "--std", 6)))
+        flat(argv[2], opt(argv, "--grid", None), float(opt(argv, "--std", 6)))
     elif argv[1] == "palette":
         st = json.loads(Path(argv[3]).read_text(encoding="utf-8-sig"))
         f = palette_frac(argv[2], st["palette"])

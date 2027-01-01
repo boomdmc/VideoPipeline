@@ -87,3 +87,9 @@ Lay out each shape on its own; never crop or shrink one into the other. Starting
 Thai has no spaces between words: break lines by hand (`\N` in ASS) at phrase ends. Larger sizes such as 4K scale these values.
 
 Up to 180 s the px sizes are letter sizes (H7: never under 56, scaled by the short side). `python scripts/subs_ass.py <work>` writes `07_sub/subs.ass` with these margins and the black backing; do not burn the SRT with another style.
+
+Over 180 s write `07_sub/subs.ass` by hand with this style (`BorderStyle` 4: one slightly transparent black box per cue; size and margins from the table, here 1920x1080), and colour only the key words in the line: `Bread goes {\c&H00D7FF&}stale{\c&HFFFFFF&}`.
+
+```
+Style: Sub,Sarabun,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H40000000,-1,0,0,0,100,100,0,0,4,0,12,2,160,160,50,1
+```

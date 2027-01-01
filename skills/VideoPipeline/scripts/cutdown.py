@@ -70,6 +70,9 @@ def main(argv):
     if gone:
         stop(f"line {gone[0]} is missing from script.md or reading.md in {src}")
     choices = json.loads(read(src / "00_brief/choices.json"))  # every input is read before the first write
+    choices.pop("legacy", None)  # the clip is a new project: its missing choices are asked, its scenes composed and checked
+    clips = [a for n in keep for a in ("-i", str(src / f"04_voice/line_{n:02d}.wav"))]
+    subprocess.run(["ffmpeg", "-v", "error", *clips, "-filter_complex", f"concat=n={len(keep)}:v=0:a=1", "-f", "null", "-"], check=True)
     brief = read(src / "00_brief/brief.md")
     fps = re.search(r"(?mi)^\W*format\W*[:=|].*?@\s*([\d.]+)", brief)
     runtime, fmt = str(max(1, math.floor(total + 0.5))), f"1080x1920@{fps.group(1) if fps else '30'}"
@@ -90,15 +93,6 @@ def main(argv):
     for n in keep:
         shutil.copy(src / f"04_voice/line_{n:02d}.wav", new / f"04_voice/line_{number[n]:02d}.wav")
     writej(new / "04_voice/durations.json", {f"{number[n]:02d}": dur[n] for n in keep})
-    asr_file = src / "04_voice/asr.json"
-    if asr_file.exists():
-        asr = json.loads(read(asr_file))
-        out = {f"{number[int(k)]:02d}": v for k, v in asr.items() if k.isdigit() and int(k) in number}
-        if asr.get("_confirmed"):
-            out["_confirmed"] = [f"{number[int(k)]:02d}" for k in asr["_confirmed"] if int(k) in number]
-        if "_skipped" in asr:
-            out["_skipped"] = asr["_skipped"]
-        writej(new / "04_voice/asr.json", out)
     args = ["ffmpeg", "-y", "-v", "error"]
     for n in keep:
         args += ["-i", str(new / f"04_voice/line_{number[n]:02d}.wav")]
