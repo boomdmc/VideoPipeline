@@ -82,6 +82,7 @@ Shorter videos ignore this section.
 
 ## Setup
 
+- Version: at stage 0, when the plugin repository can be read, compare its `.claude-plugin/plugin.json` version with the loaded skill; if the repository is newer, read the newer rules, and tell the user.
 - Work dir `work/<slug>/` with the stage folders above, plus `manifest.json` (per stage: `status` todo/done/failed, `gate_checked_at`, one-line note, approvals and the style-proof answer with who/when).
 - Fonts by language in `references/language.md` (Thai: Sarabun) unless the brief names a brand font.
 - Voice comes from an external TTS chosen at stage 0. API keys come from environment variables and are never written to any file.
