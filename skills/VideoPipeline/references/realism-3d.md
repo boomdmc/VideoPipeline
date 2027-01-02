@@ -1,6 +1,6 @@
 # 3D realism
 
-Read at 2b, 6 and 9 for 3D builds only. It adds to `scene-rules.md` and `house-standard.md` and replaces nothing in them. Part 1 applies to every 3D build (H28). Part 2 applies only when the chosen style is realistic (H29).
+Read at 2b, 6 and 9 for 3D builds only. It adds to `scene-rules.md` and `house-standard.md` and replaces nothing in them. Part 1 (H28) and part 2 (H29) apply to every 3D build.
 
 ## Part 1: every 3D build
 
@@ -25,21 +25,27 @@ Read at 2b, 6 and 9 for 3D builds only. It adds to `scene-rules.md` and `house-s
 **Performance**
 - Lower detail for far things and compress textures. Never lower the main subject's quality to render faster.
 
-## Part 2: realistic styles only
+## Part 2: realism, on by default
 
-**Surfaces**
-- PBR materials with colour, roughness, metalness and normal maps. Wear, dust and scratches where real use would leave them.
-- Glass refracts and reflects. Water has waves and reflections. Cloth, leather, wood and metal can be told apart by eye.
+On for every clip of every 3D build (three.js in `claude-shorts-skills`, `cpp-3d-styles`, the 3D parts of `bang-motion`), whatever the look is called. Do not ask. Off only when the user asks for a toy cartoon look: quote their words in `brief.md`. The look keeps its palette, shapes and story; surfaces, light and finishing are real. Where H3 applies, characters stay 2D.
 
-**Characters and living things** (only where the engine and house rules allow 3D characters; see H3)
-- A skeleton with joints that bend without pinching; face and eyes that change with the feeling.
-- Light passing through skin, strand detail in hair and fur, creases in clothes.
+**Items.** `qa_report.md` gets one line per item: PASS, FAIL, or N/A with the reason (such as no glass in the story).
 
-**Light**
-- An environment map. Ambient occlusion and tone mapping. Bloom only on light sources. Shallow depth of field. The floor reflects only when wet or polished.
+- R1 PBR surfaces with colour, metalness, roughness and normal maps.
+- R2 Wood, cloth, leather, metal and glass can be told apart by eye.
+- R3 Glass truly refracts and reflects. Water has waves and reflections.
+- R4 An environment map.
+- R5 Ambient occlusion.
+- R6 Shallow depth of field.
+- R7 Wear, dust and scratches where real use would leave them.
+- R8 Moderate motion blur.
+- R9 Tone mapping. Bloom only on light sources. The floor reflects only when wet or polished.
+- R10 A film colour grade and anti-aliasing.
+- R11 Characters and living things, only where the engine and house rules allow 3D characters (see H3): a skeleton with joints that bend without pinching; face and eyes that change with the feeling; light passing through skin, strand detail in hair and fur, creases in clothes.
 
-**Finishing**
-- A film colour grade, moderate motion blur and anti-aliasing.
+**Before and after.** Before the full render, send one picture that compares the same scene and camera without and with these items, 1080p or higher, looked at first (H6), together with the H19 sample. If the difference is not clear at phone size, improve the scene and compare again.
+
+**Engine limits.** Before any scene is built, name each item the chosen engine cannot do; the user chooses to go on or to change engine, and the answer goes in `manifest.json`. Such an item is reported FAIL (engine cannot) and does not block delivery. Any other FAIL makes H29 FAIL.
 
 ## What the engines can do (checked 2027-01-02 from their code and documents)
 
@@ -49,4 +55,4 @@ Read at 2b, 6 and 9 for 3D builds only. It adds to `scene-rules.md` and `house-s
 | `cpp-3d-styles` | Whatever the scene's own C++ computes. | The catalogue sources have no GLB or HDRI loader. Check each item against the chosen study before promising it. Renders on the CPU, 16:9 only. |
 | `weilanx`, `explainer-video` | 2D only: H28 and H29 are N/A. | |
 
-An item the engine cannot do is named to the user before the build, and stays listed as not met on the H28 or H29 line of `qa_report.md`.
+An item the engine cannot do is named to the user before the build (part 2: see Engine limits) and stays listed as not met in `qa_report.md`.

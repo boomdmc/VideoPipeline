@@ -174,7 +174,7 @@ The gate cannot tell whether a drawing looks like the style. That judgement stay
 - **On-screen text:** phone-readable, never over a face or hiding the subject.
 - **Sound:** clear speech at -14 LUFS, effects on time, music and effects licensed for commercial use.
 - **Characters:** fully detailed and drawn for the video. On claude-shorts-skills: 3D backgrounds with 2D characters that interact with 3D objects.
-- **3D realism:** 3D builds meet rules for models, light, camera and performance; realistic styles also get PBR materials and film finishing ([`realism-3d.md`](skills/VideoPipeline/references/realism-3d.md)).
+- **3D realism:** 3D builds meet rules for models, light, camera and performance, and get PBR materials and film finishing by default, whatever the look (off only for a toy cartoon look) ([`realism-3d.md`](skills/VideoPipeline/references/realism-3d.md)).
 
 Stage 9 reports each rule and publishing is blocked until all pass. Edit the file to set your own standard.
 
