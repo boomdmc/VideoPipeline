@@ -11,3 +11,4 @@ Repo: https://github.com/petergpt/cpp-3d-styles (MIT). Checked on 2026-12-23: sa
 - **Text and sound:** the studies are silent. Add captions (up to 180 s from `scripts/subs_ass.py`) and the on-screen text H7 allows at stage 8 with libass (an ASS file; `drawtext` misplaces Thai marks) unless the scene code draws them. Voice and sound follow the pipeline.
 - **Licence:** MIT covers code, recipes and original films, with the notice kept when copies are distributed; OpenAI's and Apple's footage and audio are excluded. Record the study number and repo commit in `licence.md`.
 - The repo's review step asks for another vendor's model. This pipeline's QA replaces it.
+- 3D quality: read `realism-3d.md` (H28; H29 for realistic looks) and check each item against the chosen study before promising it.

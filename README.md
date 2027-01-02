@@ -174,6 +174,7 @@ The gate cannot tell whether a drawing looks like the style. That judgement stay
 - **On-screen text:** phone-readable, never over a face or hiding the subject.
 - **Sound:** clear speech at -14 LUFS, effects on time, music and effects licensed for commercial use.
 - **Characters:** fully detailed and drawn for the video. On claude-shorts-skills: 3D backgrounds with 2D characters that interact with 3D objects.
+- **3D realism:** 3D builds meet rules for models, light, camera and performance; realistic styles also get PBR materials and film finishing ([`realism-3d.md`](skills/VideoPipeline/references/realism-3d.md)).
 
 Stage 9 reports each rule and publishing is blocked until all pass. Edit the file to set your own standard.
 
@@ -223,6 +224,8 @@ Three layers: **music**, **ambience** and **sound effects** tied to visible acti
 | Your own or purchased files | Depends on the licence, which is logged |
 | Free-library tracks | Depends on each track |
 | AI music or sound generator | Depends on the service and plan |
+
+Optional: [earshot](https://github.com/Leonxlnx/earshot) (MIT) renders sound effects and ambience in code, not music. Claude asks before installing it.
 
 Details: [`sound.md`](skills/VideoPipeline/references/sound.md).
 
@@ -312,6 +315,7 @@ skills/VideoPipeline/
 │   ├── voice-choose.md   voice-phrasing.md   voxcpm2.md    language.md
 │   ├── house-standard.md build-method.md
 │   ├── storytelling.md   composition.md   cutdown.md   other-agents.md
+│   ├── realism-3d.md     collision-check.md
 │   ├── engine-*.md       one playbook per engine
 │   └── styles-*.md       every style of one engine
 └── scripts/

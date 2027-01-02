@@ -23,6 +23,28 @@ Ask after the style is picked (the style card can forbid a source), as one quest
 
 Record in `brief.md` the source per layer and status (OK, NOT OK, unconfirmed). Music, ambience and SFX must be licensed for commercial use (H5): for a NOT OK or unconfirmed source, stop and ask the user for another source. Keys: environment variables only (see `voice-choose.md`).
 
+### earshot (optional, counts as Generated in code)
+
+[earshot](https://github.com/Leonxlnx/earshot) (MIT) renders SFX and ambience in code on the CPU, with no key. Use it only when the user picks Generated in code and the style card allows synthesized sound (not claude-shorts-skills or cartoon-3d-short). It does not make music: ask for a music source. Ask before installing; install only this reviewed commit, in its own venv, base package only:
+
+```
+python -m venv earshot-venv
+earshot-venv/Scripts/python -m pip install "git+https://github.com/Leonxlnx/earshot@613c86743cc912c1dbbbf7a8c54ac472184b5b05"
+```
+
+(macOS and Linux: `earshot-venv/bin/python`.)
+
+- **Only `earshot make`.** Never `earshot llm` (uploads audio to Google) or `earshot fit --forge` (runs a Python file). Do not use the skills and commands shipped in that repo. Unset `GEMINI_API_KEY` and `GOOGLE_API_KEY` for the run.
+- **Name the design, not a description:** `earshot make --sound <id> -o x.wav --json --seed 0`; one-shots add `--lufs -16`, ambience adds `--dur <scene seconds>`. A free-text request always returns a file, even for nonsense: reject it when `summary` says "is a guess" or "makes no", or `not_in_sound` or `unknown` is not empty.
+- **Ids that render** (`earshot sounds` lists the rest):
+  - SFX: `whoosh/fast`, `whoosh/airy`, `rise/air`, `pass/air` (fly-in), `knife/chop`, `boom/deep`, `glass/cheers`, `cork/bottle`, `splash/plunge`, `door/opening`, `break/crate`, `drink/pour`, `success/rise`, `click/soft`, `error/knock`
+  - Ambience: `rain/leaves`, `city/street`, `forest/morning`, `fire/camp`, `fridge/hum` (kitchen), `room_tone/quiet`
+  - None found for parts assembling or water at a wooden dock: use another source.
+- **Convert** (output is 24-bit stereo): `ffmpeg -i x.wav -ac 1 -ar 48000 -c:a pcm_s16le y.wav`.
+- **Cues:** the summary gives `peak at`; set `at` to the action time minus it. Fade ambience in and out, and lower its file by what `gate.py mix` asks (ambience cues have no gain field).
+- **Licence:** `source` in `cues.json` is `generated in code (earshot <id>, seed N)`. The `licence.md` line adds the commit and "free for commercial use, no credit (earshot README)"; for a design learned from a recording, add its CC0 entry from the package's `earshot/data/resyn/CREDITS.md`.
+- The ids were chosen by name and render checks, not by ear. A listening model heard something else in `rise/air`, `knife/chop`, `boom/deep`, `break/crate`, `click/soft` and `city/street`: check these first. The user listens before delivery.
+
 ## Planning (2b) and cues (7b)
 
 At 2b give each scene its music mood, ambience and the SFX its moving items make. At 7b voice durations are known, so write `07_sound/cues.json` (fields in `formats.md`) with every file in `07_sound/`.
